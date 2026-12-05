@@ -1,2 +1,2 @@
 FROM ./Qwen4-35B-A3B-Uncensored-AD-IQ2_XS.gguf
-PARAMETER num_ctx 8192
+PARAMETER num_ctx 16384

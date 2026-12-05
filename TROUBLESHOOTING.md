@@ -56,7 +56,7 @@ Pi 历史记录里的 curl 外网请求遇到 DNS 解析失败；当时 en0 未�
 
 ## MLX 短请求工具调用
 
-2026-12-06，Pi 连接 `omlx-local/Qwen4-35B-A3B-4bit` 后，使用只执行 `printf OMLX_BASH_TOOL_OK` 的请求成功走完工具调用和后续回答。它是一次低风险冒烟检查，不足以证明复杂 Bash / 多轮工具链都稳定。oMLX 0.8.5 的上游仍有 Qwen4 tool-call 问题报告：[issue #5972](https://github.com/jundot/omlx/issues/5972)、[issue #5927](https://github.com/jundot/omlx/issues/5927)；出现模型把工具 JSON 当普通文本、格式错误或 HTTP 500 时，先记录完整请求、上下文 token 和 server 日志，再尝试新 session 和短提示。不要把未测试的工具调用成功当作保证。
+2026-12-06，Pi 连接 `omlx-local/Qwen4-35B-A3B-4bit` 后，使用 `printf OMLX_BASH_TOOL_OK` 的单次调用，以及要求连续两次独立 Bash 的检查，都成功走完工具调用和后续回答。它们是低风险冒烟检查，不足以证明复杂 Bash / 多轮工具链都稳定。oMLX 0.8.5 的上游仍有 Qwen4 tool-call 问题报告：[issue #5972](https://github.com/jundot/omlx/issues/5972)、[issue #5927](https://github.com/jundot/omlx/issues/5927)；出现模型把工具 JSON 当普通文本、格式错误或 HTTP 500 时，先记录完整请求、上下文 token 和 server 日志，再尝试新 session 和短提示。不要把未测试的工具调用成功当作保证。
 
 ## oMLX safe memory guard 无法加载
 

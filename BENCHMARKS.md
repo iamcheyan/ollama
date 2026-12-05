@@ -67,7 +67,7 @@ Ollama 单次响应字段 eval_count 是生成 token 数，eval_duration 单位�
 
 - 设备：Apple M1 Max，32 核 GPU，64 GB 统一内存；macOS 27.0.1。
 - Runtime：oMLX 0.8.5 官方 macOS 26/27 应用，MLX Community `Qwen4-35B-A3B-4bit`（VLM 模型目录约 32.2 GB）。
-- API：本机 `127.0.0.1:8000/v1`；Pi 注册为 `omlx-local/Qwen4-35B-A3B-4bit`，上下文 32,768、最大输出 2,048、thinking off。Pi 工具调用实测成功（Bash 执行无副作用的 `printf OMLX_BASH_TOOL_OK`，Pi 收到结果并完成后续回答）。
+- API：本机 `127.0.0.1:8000/v1`；Pi 注册为 `omlx-local/Qwen4-35B-A3B-4bit`，上下文 32,768、最大输出 2,048、thinking off。Pi 工具调用实测成功：单次 Bash 和连续两次独立 Bash 调用都返回预期的 printf 结果，Pi 均完成后续回答。
 - oMLX 识别 Qwen4 VLM 架构和 SSD PLE 支持；该模型目录不含 MTP 预测头（`mtp_compatible=false`）。识图尚未通过 Pi 实测，本次性能表是文本任务。
 - 加载报告模型估算 31.44 GB、实际常驻约 19–21 GB。下载模型后本机磁盘余量约 14 GB；此值是磁盘，不是内存。
 

@@ -1,0 +1,42 @@
+# 模型说明与能力边界
+
+## 模型组成
+
+运行对象是 AtomicChat 发布的 Qwen4-35B-A3B-Uncensored GGUF，本机选用 AD-IQ2_XS 量化文件，以 qwen4-35b-a3b-uncensored:latest 加载。
+
+Qwen 官方模型卡描述 Qwen4-35B-A3B 为多模态混合专家（MoE）：35B 是专家参数总量，每个 token 激活约 3B 专家参数；卡片还列出 20B n-gram embedding 与 2B MTP。这不是每一步完整运算 35B 的稠密模型，也不应简单相加称作常规稠密参数量。官方架构标注 1,048,576 token 上下文上限；这是架构值，不是本机验证设置。
+
+- [官方基础模型](https://huggingface.co/Qwen/Qwen4-35B-A3B)
+- [AtomicChat GGUF 发布](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF)
+
+## 本机文件与量化
+
+| 文件 | 用途 | 大小 |
+| --- | --- | ---: |
+| Qwen4-35B-A3B-Uncensored-AD-IQ2_XS.gguf | 主要权重 | 24,229,947,680 bytes（约 24.23 GB） |
+| mmproj-Qwen4-35B-A3B-F16.gguf | 图像视觉投影器 | 899,283,104 bytes（约 0.90 GB） |
+
+下载脚本校验 SHA-256。大文件不进入 Git。IQ2_XS 是低比特量化，会带来精度损失，不能等同 BF16/FP16；不同量化质量应使用相同任务比较。
+
+## “Uncensored”意味着什么
+
+这是发布者给该版本的名称与定位，不是行为保证。模型仍可能拒答、误答或在不同任务上表现不一致。上游有限样本测评不能证明所有提示都“零拒绝”。
+
+## 上下文与记忆
+
+当前 Ollama 与 Pi 配置为 **32,768 token**。窗口计入系统提示、聊天历史、工具定义和结果、本轮输入与生成内容。Pi 到达自动压缩阈值时会摘要旧消息来腾出空间，被摘要或丢弃的细节可能无法准确回忆。更大窗口有助于保留更长的原文，但不是永久记忆。重要事实应写入文档；调配置后开新 session，旧 session 可能沿用创建时的窗口。
+
+本机对比见 [基准记录](BENCHMARKS.md)。32K 是目前兼顾余量和实测性能的默认，不是所有设备的通用最优值。
+
+## 视觉能力状态
+
+基础模型支持图像输入，上游 GGUF 提供 F16 projector。本机已下载 projector，但 Pi provider 当前配置为文本输入，**端到端识图尚未验证**。
+
+## 采样参考
+
+官方卡针对非思考模式列出 temperature 0.7、top_p 0.80、top_k 20、min_p 0、presence_penalty 1.5、repetition_penalty 1.0。后端支持和映射各异；这不是已验证的通用最优组合。官方也提醒降低思考强度可能增加错误或重试。
+
+## 许可
+
+AtomicChat 模型卡将该发布标记为 Apache-2.0。复用或再发布前请核对上游最新许可与归属要求。权重和 projector 仅本地保存，本仓库不镜像模型。
+

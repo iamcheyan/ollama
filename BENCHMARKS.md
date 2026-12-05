@@ -1,83 +1,62 @@
-# Qwen4 local tuning and test log
+# 上下文与速度基准记录
 
-Last measured: 2026-12-06. This is a reproducible snapshot from one Apple Silicon machine, not a general performance guarantee.
+**测试日期：2026-12-06。** 所有结果来自一台 Apple M1 Max、64 GB 统一内存 Mac，模型为 AtomicChat AD-IQ2_XS GGUF，通过本地 Ollama 在 127.0.0.1:11435 测试。数据是小样本实测，不是对其他机器的承诺。
 
-## Machine and model
+## 环境快照
 
-- Mac: M1 Max, 64 GB unified memory.
-- Model: `qwen4-35b-a3b-uncensored:latest`, AtomicChat AD-IQ2_XS GGUF (24,229,947,680 bytes) plus the F16 projector.
-- Runtime: portable Ollama on `127.0.0.1:11435`; system Ollama on port 11434 is separate.
-- Pi: local provider `ollama-local`; Cindy-hosted Pi provider `Ollama Local Qwen4`.
-- Current selected default: 32,768 context tokens in the Ollama Modelfile, local Pi model catalog, and Cindy Pi model override. Pi output limit remains 2,048 tokens.
-- Model metadata reports a 1,048,576-token architecture context. That is an architecture ceiling, not a tested or recommended setting for this Mac.
+- 模型：qwen4-35b-a3b-uncensored:latest
+- Ollama Modelfile：num_ctx 32768
+- Pi 模型目录：contextWindow 32768，maxTokens 2048，文本输入，thinking off
+- 模型架构卡标注 1,048,576 token；本机测试窗口为 16K、32K、64K
+- 32K 与 64K 加载时 Ollama size_vram 约 12.1 GB 和 12.3 GB；测试时 macOS memory_pressure 可用约 47–48%
 
-## Results
+## 结果
 
-| Test | Context | Prompt tokens | Generated tokens | Generation speed | Result |
+| 测试 | Context | 输入 tokens | 输出 tokens | 生成速度 | 结果 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Short Chinese answer, baseline | 16,384 | not recorded | 47 | 47.43 tok/s | Pass; cold load 2.31 s |
-| Short Chinese answer, run 1 | 32,768 | not recorded | 63 | 46.39 tok/s | Pass; cold load 2.50 s |
-| Short Chinese answer, run 2 | 32,768 | not recorded | 84 | 46.08 tok/s | Pass; warm |
-| Short Chinese answer, run 3 | 32,768 | not recorded | 82 | 46.70 tok/s | Pass; warm |
-| Marker recall stress test | 32,768 | 19,892 | 41 | 41.26 tok/s | Pass; recalled all 3 markers exactly; prompt evaluation 52.48 s |
-| Short candidate check | 65,536 | 37 | 96 | 46.15 tok/s | API accepted context; response wandered because the prompt was vague and hit the 96-token output cap |
-| Marker recall stress test | 65,536 | 19,892 | 41 | 40.47 tok/s | Pass; recalled all 3 markers exactly; prompt evaluation 55.84 s |
-| Three-message recall check | 32,768 | 95 | 15 | 48.10 tok/s | Pass; recalled `KITE-4821` and port `11435` |
-| Pi tool call | 32,768 | — | — | — | Pass; Pi called `bash` to print `TOOL_OK`, then returned `TOOL_OK` |
+| 短中文回答，基线 | 16,384 | 未记录 | 47 | 47.43 tok/s | 通过；冷加载 2.31 s |
+| 短中文回答，32K 第 1 次 | 32,768 | 未记录 | 63 | 46.39 tok/s | 通过；冷加载 2.50 s |
+| 短中文回答，32K 第 2 次 | 32,768 | 未记录 | 84 | 46.08 tok/s | 通过；热运行 |
+| 短中文回答，32K 第 3 次 | 32,768 | 未记录 | 82 | 46.70 tok/s | 通过；热运行 |
+| 长上下文标记回忆 | 32,768 | 19,892 | 41 | 41.26 tok/s | 3 个标记都精确找回；prompt 评估 52.48 s |
+| 短候选测试 | 65,536 | 未记录 | 96 | 46.15 tok/s | API 接受；含糊提示跑题并触及 96 token 输出上限 |
+| 长上下文标记回忆 | 65,536 | 19,892 | 41 | 40.47 tok/s | 3 个标记都精确找回；prompt 评估 55.84 s |
+| 三条消息回忆 | 32,768 | 95 | 15 | 48.10 tok/s | 找回 KITE-4821 与端口 11435 |
+| Pi Bash 工具调用 | 32,768 | — | — | — | 通过；Pi 调 Bash 输出 TOOL_OK |
 
-The three 32K short runs average **46.39 tok/s**. Compared with the single 16K sample, the measured difference is about 2%; that is within the noise expected from such a small sample. The 64K runs also worked, but did not improve short-generation speed or the same long-prompt task. For this workload, **32K is the practical default**: twice the old 16K window, with no meaningful short-response speed loss and enough room for a nearly 20K-token recall test. A 64K setting remains a viable manual experiment for sessions that need more history, but has not shown a quality or speed advantage here.
+三次 32K 短回答平均 **46.39 tok/s**。与单次 16K 样本约差 2%，样本太少，可能只是测量波动。相同长提示在 32K 和 64K 都找回 3 个标记，但 64K 的 prompt 评估慢约 3.4 秒、生成约慢 0.8 tok/s，没有看到速度或回忆收益。因此当前选 32K：比原先 16K 多一倍会话空间，短回答速度未见明显损失。64K 可作为更长 session 的手动选项，但没有证据表明它自动提高准确性。
 
-Ollama reported `context_length: 32768` for the 32K calls. During the 64K candidate call it reported `65536`; `size_vram` was about 12.1 GB at 32K and 12.3 GB at 64K. macOS `memory_pressure` reported 48% system-wide free before the candidate tests and 47% after. These are point-in-time readings and do not predict memory availability with other apps open.
+短任务生成 token/s 不含 prompt prefill 的完整等待时间。长 prompt 的 52–56 秒主要是输入评估，用户体验不能只看输出速度。Pi 状态栏百分比则按当前 session 的模型窗口计算；旧 session 可能仍显示旧的 8K。
 
-## What the long-context test did
+## 长上下文回忆测试设计
 
-The test sent 600 numbered Chinese log entries (31,327 characters total), placing one unique marker at the start, one in the middle, and one at the end. The prompt evaluated to 19,892 tokens. At both 32K and 64K, the model returned all three markers in order and exactly. A separate three-message chat also recalled a test code and port. These checks test retrieval in the supplied context; they do not establish perfect recall for arbitrary real conversations or after Pi compaction.
+测试构造 600 条编号中文日志，共 31,327 字符，在开头、中间、结尾分别放置唯一标记，输入评估为 19,892 tokens。32K 和 64K 测试都按顺序精确找回三个标记。另用三轮对话检查模型是否能回忆测试码和端口。
 
-## Known issues and fixes
+这只测试“给定提示中的少量标记查找”，不等于对任意对话、文件或 Pi 自动摘要后的完美记忆保证。自动压缩会概括或丢弃旧消息中的细节；重要事实应另行写入文档。
 
-### `llama-server returned invalid tool call arguments for "bash"`
+## 速度怎么读
 
-An earlier Pi session returned HTTP 500 with `unexpected end of JSON input`. At the time, the server log showed the request at 7,991 / 8,192 context tokens. The session was at its old 8K limit, leaving almost no headroom for tool definitions and arguments. This makes truncation a plausible cause, but does not prove it was the only cause. We raised the configured window, started a fresh Pi session, and retested an actual `bash` tool call at 32K; it returned `TOOL_OK` successfully. If it recurs, capture the new session's context use and server log before assuming it has the same cause.
+Ollama 单次响应字段 eval_count 是生成 token 数，eval_duration 单位为纳秒：
 
-### Pi appeared to do nothing when started with `pi`
+    tokens_per_second = eval_count / (eval_duration / 1,000,000,000)
 
-The shell resolved an obsolete `~/.pi/bin/pi` source-build wrapper whose target no longer existed. Pi CLI 1.7.0 was installed and the startup entry was repaired. `pi --version`, model listing, a text prompt, and the tool-call check then succeeded. This was a CLI startup problem, separate from Ollama inference.
+在生成结束后计算能看到这次请求的速度；模型空闲时无法从 /api/ps 读到“正在生成中的实时速度”。运行可复现脚本：
 
-### Bash returned `Command exited with code 6` during `curl`
+    python3 benchmark.py --contexts 16384 32768 65536 --runs 3 --long-recall
 
-The saved Pi session shows an external-network diagnostic where `curl` to several hosts failed with exit code 6 (could not resolve the host). At that time `en0` was inactive and the default route used `bridge100`. On the follow-up check, Wi-Fi was active, Hugging Face returned HTTP 200, and the local Ollama endpoint still returned version 0.40.21. This was a temporary network/DNS path failure reported as a Bash command error, not a broken Pi Bash tool or local model endpoint. If it returns, check the Mac's active network interface and DNS route.
+脚本逐条输出 JSON，包括 prompt 评估、生成速度、加载耗时和标记回忆情况。测试结果是本地请求，不上传 prompt。
 
-The Ollama log also contains old warnings for a missing blob from the interrupted model cleanup earlier in setup. The model was recreated afterward; the current model tag loads, inference succeeds, and the service reports the expected 32K context. Those warnings are historical log entries.
+## 当前推荐值与边界
 
-### Old status bars still showed 8K
+默认使用 **32768 context**。如果 session 长度较短，可选 16K 节省缓存占用；若必须容纳更长原始历史，可在确认内存、prefill 等待和 Pi 两端配置后尝试 64K。不要仅因为架构卡写了 1M 就直接设置 1M。
 
-Pi sessions can keep the context limit they started with. Refresh the model list or open a new session after changing the provider/model context setting. The current selector reports `32.8K`.
+模型加载配置、Ollama context slot 和 Pi 模型目录必须一致。改动后刷新 Pi 模型列表并开新 session，旧 session 可能沿用创建时的 context window。
 
-### Ambiguous prompts can produce irrelevant or cut-off answers
+## 相关错误记录
 
-The 64K candidate prompt asked whether the configuration was "normal" without naming a concrete task; the model began giving generic vLLM advice and hit the 96-token output cap. This was a prompt/output-limit issue, not a runtime error. Use a specific question and allow enough output tokens for the requested answer.
+旧 Pi session 曾在约 7,991 / 8,192 token 时得到 Bash tool call 不完整 JSON 的 500。上下文逼近上限可能导致参数被截断，但仍需结合新错误日志复核。32K 新 session 的 Pi Bash 冒烟测试通过。其他错误、已修复问题和复现步骤见 [TROUBLESHOOTING.md](TROUBLESHOOTING.md)。
 
-## Reproduce
+## 复现实验建议
 
-The standard-library script calls Ollama's local `/api/generate` endpoint. It does not upload prompts or use an external service.
+要做下一轮优化，固定提示文本、输出上限、Ollama 版本和后台负载；每个 context 至少跑 5 次，分开报告冷启动/热运行、中位数、prompt prefill 和 decode tokens/s。长上下文需单独测任务正确率。当前三次样本不足以宣称 32K 是普遍最佳配置。
 
-```sh
-cd ~/ollama
-python3 benchmark.py --contexts 16384 32768 65536 --runs 3 --long-recall
-```
-
-It prints one JSON record per run, including prompt evaluation time, generation speed, load time, and whether the three markers were recalled. The long-recall case takes about a minute per context on this Mac.
-
-## Current configuration
-
-```text
-Ollama Modelfile: PARAMETER num_ctx 32768
-Current loaded Ollama slot: context_length 32768
-Pi contextWindow: 32768
-Pi maxTokens: 2048
-Pi reasoning: off
-Pi input modalities: text only
-Ollama endpoint: http://127.0.0.1:11435
-```
-
-`benchmark.py` compares request-level `num_ctx` values without changing the saved default. Re-importing the model with the Modelfile changes the Ollama default; update Pi's model context override separately and open a fresh session.

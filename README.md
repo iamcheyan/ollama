@@ -39,7 +39,11 @@
 
 ## 更新
 
-编辑仓库 Markdown 并推送到 main。文档变更后重新构建和发布 Site，网站才会更新。GGUF、运行时、日志和机器凭据不进入 Git。基准记录应包含设备、日期、上下文、token 数和重复次数，并注明小样本。
+编辑仓库 Markdown 并推送到 main。打开网站时会自动同步 main 上最新的 Markdown；刷新页面即可查看更新，不需要为纯文档修改重新部署 Site。网站 UI 或构建器改动才需要发布新 Site 版本。GGUF、运行时、日志和机器凭据都不进入 Git。基准记录应包含设备、日期、上下文、token 数和重复次数，并注明小样本。
+
+## 在线文档网站
+
+[ollama.iamcheyan.com](https://ollama.iamcheyan.com) 会在访问时同步本仓库的最新 Markdown。
 
 ## 来源
 

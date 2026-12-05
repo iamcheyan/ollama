@@ -12,13 +12,14 @@ This downloads the `AD-IQ2_XS` quantization (~24.23 GB) and F16 image projector 
 
 ## Run with Ollama
 
-Use Ollama 0.40.21 or later. On macOS the existing desktop service normally listens on port 11434; point the CLI at whichever Ollama service you use:
+Use Ollama 0.40.21 or later. On this Mac the old desktop app listens on `11434`, while Ollama 0.40.21 runs on `11435` from `runtime/Ollama.app` (excluded from Git). Restart and chat with the exact runtime:
 
 ```sh
-ollama --version
-ollama create qwen4-35b-a3b-uncensored -f Modelfile
-ollama run qwen4-35b-a3b-uncensored '请用一句中文介绍你自己。'
+./start-local.sh
+OLLAMA_HOST=127.0.0.1:11435 ./runtime/Ollama.app/Contents/Resources/ollama run qwen4-35b-a3b-uncensored '请用一句中文介绍你自己。'
 ```
+
+For a fresh installation, put Ollama 0.40.21+ in `runtime/Ollama.app`, run `./download.sh`, start the service, then import with `OLLAMA_HOST=127.0.0.1:11435 ./runtime/Ollama.app/Contents/Resources/ollama create qwen4-35b-a3b-uncensored -f Modelfile`.
 
 `ollama create` may add another copy of the weights to the Ollama model store; check available disk space first. The Modelfile sets `num_ctx` to 8192 to keep initial memory use moderate. Image support depends on the runtime's handling of the bundled projector; test it separately with a real image before relying on it.
 

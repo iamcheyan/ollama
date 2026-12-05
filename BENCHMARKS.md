@@ -43,6 +43,12 @@ An earlier Pi session returned HTTP 500 with `unexpected end of JSON input`. At 
 
 The shell resolved an obsolete `~/.pi/bin/pi` source-build wrapper whose target no longer existed. Pi CLI 1.7.0 was installed and the startup entry was repaired. `pi --version`, model listing, a text prompt, and the tool-call check then succeeded. This was a CLI startup problem, separate from Ollama inference.
 
+### Bash returned `Command exited with code 6` during `curl`
+
+The saved Pi session shows an external-network diagnostic where `curl` to several hosts failed with exit code 6 (could not resolve the host). At that time `en0` was inactive and the default route used `bridge100`. On the follow-up check, Wi-Fi was active, Hugging Face returned HTTP 200, and the local Ollama endpoint still returned version 0.40.21. This was a temporary network/DNS path failure reported as a Bash command error, not a broken Pi Bash tool or local model endpoint. If it returns, check the Mac's active network interface and DNS route.
+
+The Ollama log also contains old warnings for a missing blob from the interrupted model cleanup earlier in setup. The model was recreated afterward; the current model tag loads, inference succeeds, and the service reports the expected 32K context. Those warnings are historical log entries.
+
 ### Old status bars still showed 8K
 
 Pi sessions can keep the context limit they started with. Refresh the model list or open a new session after changing the provider/model context setting. The current selector reports `32.8K`.

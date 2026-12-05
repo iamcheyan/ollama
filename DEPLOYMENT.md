@@ -59,3 +59,15 @@ benchmark.py 通过 Python 标准库访问本地 Ollama，不上传 prompt：
 
 上游 16 GB CPU PLE 是特定 Linux、llama.cpp 版本和参数下的实验，不代表任意 16 GB 设备都能流畅运行。
 
+
+## 原生 MLX / oMLX 试用
+
+本机另外安装了官方 oMLX 0.8.5 app，和 Ollama 服务并行运行：oMLX 使用 `127.0.0.1:8000`，Ollama 仍是 `127.0.0.1:11435`。模型目录 `~/ollama/omlx-models` 被 Git 忽略，公开仓库不含权重、app 安装包或 API key。
+
+1. 从 [oMLX 官方 Releases](https://github.com/jundot/omlx/releases) 安装适用于 Apple Silicon/macOS 的官方应用。
+2. 在 oMLX 中下载 `mlx-community/Qwen4-35B-A3B-4bit`（约 32.2 GB）。给磁盘预留至少 40 GB；这台机器下载后仅余约 14 GB。
+3. 本地创建权限为仅当前用户可读的 `~/.omlx/local-test-api-key`，并确保运行设置在 oMLX 本机保持安全。当前 server 仅绑定 `127.0.0.1`。
+4. 在仓库运行 `./start-mlx-local.sh`。Pi 可连接 `http://127.0.0.1:8000/v1`，model id `Qwen4-35B-A3B-4bit`，context 32768，输入文本，最大输出 2048。
+5. 运行 `python3 benchmark-omlx.py --contexts 16384 32768 65536 --runs 3` 和 `python3 benchmark-omlx-long-realistic.py --contexts 16384 32768 65536`。详见 [实测数据](BENCHMARKS.md#mlx--omlxqwen4-apple-silicon2026-12-06)。
+
+本机首次以 memory guard `safe` 加载失败（HTTP 507：31.44 GB 模型估算超过 16.07 GB ceiling）；改为 `balanced` 后可正常加载。机器负载和可用统一内存会影响是否适用，64 GB 的结果不能外推到 16 GB Mac。当前模型卡未包含 MTP 头，图像能力在 Pi 中也尚未验证。

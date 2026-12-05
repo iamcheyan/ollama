@@ -6,3 +6,8 @@ runtime/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Local MLX model, app installer and private endpoint key
+omlx-models/
+install/
+*.dmg

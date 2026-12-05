@@ -53,3 +53,12 @@
 
 模型卡说明和本机实测分开标注。“Uncensored”名称不保证任意提示都不会被拒答。
 
+
+## MLX 试用结果
+
+同一台 M1 Max 上，Qwen4 MLX 4bit 的热输出测试约 66.8–69.5 tok/s；多样化日志检索在 16K/32K/64K 均精确找回标记。32K 当前是质量、等待时间与可用空间的折中推荐。Pi 的一次无副作用 Bash 工具调用通过。完整方法、原始结果、限制和错误记录见 [MLX 基准](BENCHMARKS.md#mlx--omlxqwen4-原生-apple-silicon-测试2026-12-06)。
+
+- [模型组成、量化与限制](MODEL.md)
+- [安装、启动、Pi 配置](DEPLOYMENT.md)
+- [上下文与速度测试（含 MLX/oMLX）](BENCHMARKS.md)
+- [错误日志与排查](TROUBLESHOOTING.md)

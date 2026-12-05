@@ -60,3 +60,55 @@ Ollama 单次响应字段 eval_count 是生成 token 数，eval_duration 单位�
 
 要做下一轮优化，固定提示文本、输出上限、Ollama 版本和后台负载；每个 context 至少跑 5 次，分开报告冷启动/热运行、中位数、prompt prefill 和 decode tokens/s。长上下文需单独测任务正确率。当前三次样本不足以宣称 32K 是普遍最佳配置。
 
+
+## MLX / oMLX：Qwen4 原生 Apple Silicon 测试（2026-12-06）
+
+### 环境与部署
+
+- 设备：Apple M1 Max，32 核 GPU，64 GB 统一内存；macOS 27.0.1。
+- Runtime：oMLX 0.8.5 官方 macOS 26/27 应用，MLX Community `Qwen4-35B-A3B-4bit`（VLM 模型目录约 32.2 GB）。
+- API：本机 `127.0.0.1:8000/v1`；Pi 注册为 `omlx-local/Qwen4-35B-A3B-4bit`，上下文 32,768、最大输出 2,048、thinking off。Pi 工具调用实测成功（Bash 执行无副作用的 `printf OMLX_BASH_TOOL_OK`，Pi 收到结果并完成后续回答）。
+- oMLX 识别 Qwen4 VLM 架构和 SSD PLE 支持；该模型目录不含 MTP 预测头（`mtp_compatible=false`）。识图尚未通过 Pi 实测，本次性能表是文本任务。
+- 加载报告模型估算 31.44 GB、实际常驻约 19–21 GB。下载模型后本机磁盘余量约 14 GB；此值是磁盘，不是内存。
+
+### 短输出速度：三个热运行样本
+
+提示固定为 45 tokens，输出上限 128 tokens，thinking off。每个配置 3 次；各请求均到达 128 token 上限（`finish_reason=length`）。
+
+| 配置的 context | 三次 decode tok/s | 平均 | 中位数 |
+| ---: | --- | ---: | ---: |
+| 16K | 68.40, 69.57, 70.57 | 69.51 | 69.57 |
+| 32K | 70.65, 59.70, 70.16 | 66.84 | 70.16 |
+| 64K | 70.15, 67.90, 68.74 | 68.93 | 68.74 |
+
+32K 的均值被单个 59.70 tok/s 样本拉低；中位数更接近其余两组。三组差距在这个短提示测试中不明显，不能据此说 context 越大越快或越慢。oMLX 的 1K 官方基准（75.6 tok/s）与这里提示、量化/运行状态不同，不是直接对照。
+
+### 长上下文实测：变化日志中的精确查找
+
+先清理各轮 prefix cache，再用不同内容的结构化日志填充提示；token 数取 oMLX tokenizer 的实际计数，任务是在末尾查找开头/中间/末尾唯一标记。
+
+| Context 上限 | 输入 token | Prompt prefill | Prefill tok/s | 标记检索 | Decode tok/s |
+| ---: | ---: | ---: | ---: | --- | ---: |
+| 16K | 15,835 | 25.51 s | 620.62 | 精确 | 54.68 |
+| 32K | 32,255 | 55.86 s | 577.38 | 精确 | 53.93 |
+| 64K | 64,991 | 114.73 s | 566.47 | 精确 | 40.46 |
+
+64K 能找回标记，但 prefill 等待约 115 秒，decode 约 40 tok/s；这组检索任务不能证明对任意代码或对话都有同等回忆能力。对 Pi Coding Agent，本机先推荐 32K：比 16K 多保留 session 空间，短输出速度无明显差异，而 64K 长输入延迟明显更高。遇到确实超过 32K 的材料再临时切 64K。
+
+此前一版使用重复文本填充的探索性测试，在 32K 下模型没有正确输出标记；提示设计过于重复，后来改用内容多样的日志并清理缓存重测，16K/32K/64K 均成功。两套原始记录和测试脚本放在本仓库 `mlx-*-2026-12-06.jsonl` 与 `benchmark-omlx*.py`。
+
+### 与此前 GGUF Ollama 的对照限制
+
+本机先前 IQ2_XS GGUF + Ollama 的短回答实测为 44.2 tok/s；本轮 MLX 4bit 的短输出均值为 66.84–69.51 tok/s，表面约快 51–57%。但量化方法不同、请求与生成长度不同，也不是同一基准脚本的严格 A/B；只可作为本机试用线索，不能当作普遍加速比例。当前 MLX 工具调用通过一次简单 Bash 冒烟测试，尚未完成长时间编程任务、图像输入、并发或温度/内存压力测试。
+
+## oMLX 独立复现脚本
+
+官方 app 安装后使用 `./start-mlx-local.sh` 启动 loopback API。模型下载、context 切换和短输出测试：
+
+    python3 benchmark-omlx.py --contexts 16384 32768 65536 --runs 3
+
+结构化日志长上下文检索：
+
+    python3 benchmark-omlx-long-realistic.py --contexts 16384 32768 65536
+
+脚本从本机 `~/.omlx/local-test-api-key` 读取密钥，密钥不应复制进仓库。长上下文每轮需要约 2 分钟以上，期间避免同时跑另一个模型。详见 [部署说明](DEPLOYMENT.md) 和 [故障排查](TROUBLESHOOTING.md)。

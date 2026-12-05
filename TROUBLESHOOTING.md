@@ -49,3 +49,15 @@ Pi 历史记录里的 curl 外网请求遇到 DNS 解析失败；当时 en0 未�
 
 推理结束后的 eval_count / eval_duration 可计算 tokens/s，duration 单位为纳秒。模型空闲时看不到正在发生的实时生成速度。
 
+
+## oMLX 首次加载返回 HTTP 507
+
+原始错误：模型估算约 31.44 GB，超过 `safe` memory guard 的约 16.07 GB ceiling。通过 oMLX Admin API 将 `memory_guard_tier` 从 `safe` 调成 `balanced` 后，同一模型成功加载；实测常驻约 19–21 GB。不要为了绕过保护盲目改成 aggressive；先查看 Activity Monitor 的内存压力和其他模型是否驻留。详见 [oMLX 部署步骤](DEPLOYMENT.md#原生-mlx--omlx-试用)。
+
+## MLX 短请求工具调用
+
+2026-12-06，Pi 连接 `omlx-local/Qwen4-35B-A3B-4bit` 后，使用只执行 `printf OMLX_BASH_TOOL_OK` 的请求成功走完工具调用和后续回答。它是一次低风险冒烟检查，不足以证明复杂 Bash / 多轮工具链都稳定。oMLX 0.8.5 的上游仍有 Qwen4 tool-call 问题报告：[issue #5972](https://github.com/jundot/omlx/issues/5972)、[issue #5927](https://github.com/jundot/omlx/issues/5927)；出现模型把工具 JSON 当普通文本、格式错误或 HTTP 500 时，先记录完整请求、上下文 token 和 server 日志，再尝试新 session 和短提示。不要把未测试的工具调用成功当作保证。
+
+## oMLX safe memory guard 无法加载
+
+本机首次返回 HTTP 507，不是模型文件损坏。safe ceiling 不够容纳模型，切换 balanced 后载入。另注意 app 的 GUI 启动在本次环境没有自动打开 API；`./start-mlx-local.sh` 以前台方式启动 CLI server，可见日志并绑定 loopback。若端口冲突先检查 `lsof -nP -iTCP:8000 -sTCP:LISTEN`，不要直接 kill 不明进程。

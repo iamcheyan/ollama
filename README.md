@@ -1,6 +1,8 @@
 # Qwen4-35B-A3B Uncensored on Mac
 
-Self-contained setup for running [AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF) on a 64 GB Apple Silicon Mac, plus the model itself, so Pi (or any client) can drive the local model.
+Setup and tuning notes for running [AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF) on a 64 GB Apple Silicon Mac, with Ollama and Pi.
+
+The current tested default is **32K context**. Results and known issues are in [BENCHMARKS.md](BENCHMARKS.md); a repeatable local benchmark is in [benchmark.py](benchmark.py).
 
 | Component | File | Size | In Git? |
 | --- | --- | --- | --- |
@@ -10,6 +12,7 @@ Self-contained setup for running [AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF](http
 | Download script | `download.sh` | — | yes |
 | Service startup script | `start-local.sh` | — | yes |
 | Ollama import definition | `Modelfile` | — | yes |
+| Benchmark script and results | `benchmark.py`, `BENCHMARKS.md` | — | yes |
 
 ## 1. Download the weights
 
@@ -47,10 +50,17 @@ OLLAMA_HOST=127.0.0.1:11435 "$CLI" run  qwen4-35b-a3b-uncensored '请用一句�
 Notes:
 
 - `ollama create` may copy the weights into the Ollama model store; check free disk space first.
-- The Modelfile sets `num_ctx 16384`. It used to be `8192` to keep initial memory use moderate; 16384 is what the local runtime actually runs at now.
-- Image support depends on how the runtime handles the bundled projector — validate with a real image before relying on it.
+- The Modelfile sets `num_ctx 32768`. Pi's model entry must also advertise a 32768-token context; start a new Pi session after changing the value.
+- The current Pi entry is text-only. The F16 projector is present locally, but image input has not been validated through this Ollama/Pi setup.
+- The machine-specific results are preliminary, not a guarantee for other Macs or workloads. See the benchmark notes before changing context size.
 
-## 5. Alternative: llama.cpp
+## Pi connection
+
+The service is bound to loopback at `127.0.0.1:11435`. In Pi, configure an OpenAI-compatible custom provider with that base URL and the model ID `qwen4-35b-a3b-uncensored:latest`. Set its context window to `32768`; keep the selected model's output limit separate from the context window. The repository intentionally contains no API keys or machine credentials.
+
+The interactive Pi selector should show about `32.8K` context. If it shows an older value, refresh the model list or start a new session. Old sessions can retain their original context limit.
+
+## Alternative: llama.cpp
 
 Use a recent llama.cpp build compatible with Qwen4, then start the model with the optional F16 vision projector:
 

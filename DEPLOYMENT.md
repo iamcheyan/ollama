@@ -104,7 +104,27 @@ Splash-M1 当前使用 Qwen4-35B-A3B MLX 6bit 与 RadixArk DFlash2。模型文�
       --draft-model "$DRAFT" --host 127.0.0.1 --port 8002 \
       --max-context 512K --max-cache-disk 0 --offline
 
-看到 `Ready · ... · context 512K · http://127.0.0.1:8002` 后，再在 Pi 中选择 `splash-local/mlx-community/Qwen4-35B-A3B-6bit`。Pi provider 使用 OpenAI 兼容 API `http://127.0.0.1:8002/v1`、`contextWindow=524288`、最大输出 16384、thinking off。检查服务：
+看到 `Ready · ... · context 512K · http://127.0.0.1:8002` 后，再在 Pi 中选择 `splash-local/mlx-community/Qwen4-35B-A3B-6bit`。Pi provider 的显示名是 `Splash-M1 Local`，使用 OpenAI 兼容 API `http://127.0.0.1:8002/v1`、`contextWindow=524288`、最大输出 16384、thinking off。
+
+### 其他终端代理连接参数
+
+在同一台 Mac 上运行的其他 OpenAI 兼容终端代理，可按下表添加自定义 provider：
+
+| 设置项 | 填写值 |
+| --- | --- |
+| Provider / UI 显示名 | `Splash-M1 Local`（可自定义） |
+| API 类型 | OpenAI-compatible Chat Completions |
+| Base URL | `http://127.0.0.1:8002/v1` |
+| API Key / Token | 留空；若客户端强制要求则填任意占位值，例如 `local-placeholder` |
+| Model ID | `mlx-community/Qwen4-35B-A3B-6bit` |
+| Context window | `524288` |
+| 最大输出 | `16384` |
+| Reasoning | `none` / 关闭 |
+| 输入模态 | 文本、图片 |
+
+本机实测 `/v1/models` 在不发送 Authorization header 时返回 HTTP 200，发送占位 Bearer token 也返回 HTTP 200，因此 API Key 不是服务端认证凭据。`127.0.0.1` 只指向运行服务的这台 Mac；其他电脑不能直接用这个地址。不要为图省事把 API 端口暴露到公网。
+
+检查服务：
 
     curl -fsS http://127.0.0.1:8002/health
     curl -fsS http://127.0.0.1:8002/v1/models

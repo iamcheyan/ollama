@@ -1,24 +1,2 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="在同一台 M1 Max 上对照本地模型的生成速度、长上下文、内存和 Pi 工具调用。">
-  <title>RunLocal · 本地模型实验室</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header class="hero">
-    <a class="wordmark" href="#overview">RUNLOCAL</a>
-    <p class="hardware">Apple M1 Max · 64 GB 统一内存</p>
-    <h1>一台 Mac，<br>本地模型能跑到哪一步？</h1>
-    <p class="intro">从 GGUF 短答到 MLX 长文本和 Pi 工具调用。这里记录每次迁移的变化、等待时间和未完成的实验。</p>
-    <a class="action" href="#benchmarks">看四条路线的实测对比 ↓</a>
-  </header>
-  <div class="layout">
-    <nav aria-label="文档目录">{{NAV}}</nav>
-    <main>{{DOCS}}</main>
-  </div>
-  <footer><a href="https://github.com/iamcheyan/ollama">GitHub · 实验记录与原始数据</a></footer>
-</body>
-</html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="在同一台 M1 Max 上对照本地模型的生成速度、长上下文、内存和 Pi 工具调用。"><title>RunLocal · 本地模型实验室</title><link rel="stylesheet" href="styles.css"></head><body><header class="hero"><div class="hero-topline"><a class="wordmark" href="#overview">RUNLOCAL</a><span class="hero-caption">LOCAL MODEL FIELD NOTES · 2026</span></div><div class="hero-grid"><div class="hero-copy"><p class="eyebrow">CURRENT MACHINE / ACTIVE SETUP</p><h1>一台 Mac，<br>本地模型能跑到哪一步？</h1><p class="intro">记录模型、运行器和 Pi Agent 在同一台机器上的真实变化。</p><div class="config-grid" aria-label="当前机器配置"><div><span>芯片</span><strong>M1 Max</strong></div><div><span>统一内存</span><strong>64 GB</strong></div><div><span>当前引擎</span><strong>oMLX 32K</strong></div><div><span>当前模型</span><strong>Qwen4 35B</strong></div><div><span>本地磁盘</span><strong>460 GB SSD</strong></div><div><span>Pi 接口</span><strong>OpenAI API</strong></div></div><a class="action" href="#comparison">查看路线对比 ↓</a></div><div class="mac-stage" aria-label="Apple MacBook 示意图" role="img"><div class="macbook"><div class="mac-screen"><div class="screen-bar"><i></i><span>runlocal / status</span><b>● online</b></div><div class="screen-body"><span class="screen-label">QWEN4 / M1 MAX</span><strong>35B-A3B</strong><div class="screen-chart"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><small>LOCAL INFERENCE LAB</small></div></div><div class="mac-base"><span></span></div></div><div class="mac-shadow"></div></div></div></header><div class="layout"><nav aria-label="文档目录">{{NAV}}</nav><main>{{DOCS}}</main></div><footer><a href="https://github.com/iamcheyan/ollama">GitHub · 实验记录与原始数据</a></footer></body></html>

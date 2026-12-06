@@ -22,6 +22,7 @@
 - [6-bit 升级与 A/B 测试计划](SIX_BIT_PLAN.md)
 - [启动与 Pi 配置](DEPLOYMENT.md)
 - [故障与恢复记录](TROUBLESHOOTING.md)
+- [视觉能力测试报告](vision-benchmark/vision-report.md)
 
 ## 持续更新
 

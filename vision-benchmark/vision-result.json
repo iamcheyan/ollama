@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-06",
+  "device": "Apple M1 Max 64GB",
+  "engine": "Splash-M1 1.7.6-m1",
+  "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL",
+  "context_tokens": 32768,
+  "thinking": "off",
+  "temperature": 0,
+  "cases": [
+    {
+      "name": "街景",
+      "image": "street.img",
+      "input_tokens": 1066,
+      "output_tokens": 67,
+      "elapsed_seconds": 4.2,
+      "request_tok_s": 15.95,
+      "result": "结构/招牌描述可用，物体数近似，地名推断不可靠"
+    },
+    {
+      "name": "日文收据",
+      "image": "receipt.img",
+      "input_tokens": 1406,
+      "output_tokens": 64,
+      "elapsed_seconds": 4.092,
+      "request_tok_s": 15.64,
+      "subtotal_yen": 3965,
+      "tax_yen": 317,
+      "total_yen": 4282,
+      "arithmetic_valid": true
+    },
+    {
+      "name": "折线图",
+      "image": "chart.img",
+      "input_tokens": 1174,
+      "output_tokens": 77,
+      "elapsed_seconds": 2.512,
+      "request_tok_s": 30.65,
+      "result": "识别坐标轴和四条线总体趋势，未测精确读数"
+    },
+    {
+      "name": "Python报错截图",
+      "image": "python_errors.img",
+      "input_tokens": 494,
+      "output_tokens": 73,
+      "elapsed_seconds": 2.326,
+      "request_tok_s": 31.38,
+      "result": "正确识别 AttributeError、line 3、int无capitalize方法"
+    },
+    {
+      "name": "Dashboard布局理解",
+      "image": "ui_dashboard.img",
+      "input_tokens": 1066,
+      "output_tokens": 104,
+      "elapsed_seconds": 3.365,
+      "request_tok_s": 30.91,
+      "result": "正确识别主次区域和组件"
+    },
+    {
+      "name": "Dashboard HTML骨架",
+      "image": "ui_dashboard.img",
+      "input_tokens": 1053,
+      "output_tokens": 110,
+      "elapsed_seconds": 2.295,
+      "request_tok_s": 47.93,
+      "result": "闭合HTML结构骨架生成成功，未完成视觉还原"
+    }
+  ],
+  "limitations": [
+    "多数首轮500 token回答被长度限制截断",
+    "两次长HTML生成也截断",
+    "单张图片/类别，不是正式公开基准评分",
+    "几何图片下载返回HTTP 500"
+  ]
+}

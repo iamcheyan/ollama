@@ -17,6 +17,7 @@ PAGES = {
     'QUANTIZATION.md': ('quantization', '量化质量'),
     'DEPLOYMENT.md': ('deployment', '部署与 Pi'),
     'TROUBLESHOOTING.md': ('troubleshooting', '故障排查'),
+    'vision-benchmark/vision-report.md': ('vision', '视觉基准'),
 }
 
 

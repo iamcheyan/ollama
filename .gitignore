@@ -13,3 +13,5 @@ install/
 *.dmg
 
 /site/dist/
+/vision-benchmark/images/
+/vision-benchmark/results/

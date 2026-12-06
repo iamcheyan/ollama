@@ -175,3 +175,13 @@ Ollama 单次响应字段 eval_count 是生成 token 数，eval_duration 单位�
 这组请求的耗时包含 HTTP、prefill 和 decode，估算值使用输出 tokens 除以总请求耗时，因此只能作为端到端参考，不能替代服务内部 decode tok/s。中文三次平均端到端输出估算约 44.9 tok/s。工具调用没有执行命令，只验证模型生成的 tool-call JSON。
 
 这组结果作为后续 6-bit A/B 的固定文本和工具基线。切换 6-bit 后保持提示词、输出上限、温度、思考设置、上下文和 DFlash2 不变，再比较相同字段。
+
+
+## 视觉基线：UD-Q4_K_XL（2026-12-06）
+
+使用 vision-benchmark/ 中的 5 张样本，Splash-M1、32K、关闭思考、每张图片最大输出 500 tokens。五张图都成功返回视觉分析，但全部达到 500 token 上限，因此这些耗时是完整请求耗时，不能当作纯 decode 速度。收据关键字段识别到小计 ¥3,965、外税 ¥317、合计 ¥4,282，Python 截图识别到 AttributeError: int 没有 capitalize() 方法。完整原始回答见 vision-benchmark/results/。
+
+
+## Q4_K_XL 视觉基线
+
+本机 Splash-M1 / UD-Q4_K_XL 已完成街景、日文收据、折线图、Python 报错截图和 Dashboard 的视觉冒烟测试。收据总计核对正确；Python 错误定位正确；UI 层级描述准确。截图转 HTML 仅生成结构骨架，长代码输出达到 token 上限。完整样本、限制和请求时间见 vision-benchmark/vision-report.md。图片与逐字输出留在本地，供 6-bit A/B 使用。

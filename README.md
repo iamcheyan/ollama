@@ -19,6 +19,7 @@
 - [基准对比、历史结果和测试方法](BENCHMARKS.md)
 - [模型与量化版本](MODEL.md)
 - [量化质量对比](QUANTIZATION.md)
+- [6-bit 升级与 A/B 测试计划](SIX_BIT_PLAN.md)
 - [启动与 Pi 配置](DEPLOYMENT.md)
 - [故障与恢复记录](TROUBLESHOOTING.md)
 

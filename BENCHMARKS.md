@@ -159,3 +159,19 @@ Ollama 单次响应字段 eval_count 是生成 token 数，eval_duration 单位�
 6-bit 主要改变权重质量和占用，不能保证更快。Splash 和 DFlash2 主要改变推理效率，DFlash2 让草稿模型先猜多个 token，由主模型并行验证。多个请求同时运行时，总吞吐可能增加，但每个请求通常会分到更少的带宽和 KV cache，因此单请求速度与并发总吞吐必须分开记录。
 
 文章中 M5 Pro 64GB 的 43.2 到 89.5 tok/s 是特定设备、6-bit 权重、Splash 和 DFlash2 组合的结果。它不能直接作为本机 M1 Max 的预期值。本机当前 UD-Q4_K_XL 的图片和 OCR 结果已经记录，6-bit 与并发测试仍待按同一提示和同一输出上限补测。
+
+## 当前 UD-Q4_K_XL 固定基线（2026-12-06）
+
+本轮使用 Splash-M1 1.7.6-m1、unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL、32K context、reasoning_effort=none、temperature 0、最大输出 128–160 tokens。服务状态为 nominal，模型视觉接口已开启。
+
+| 测试 | 输入 tokens | 输出 tokens | 请求耗时 | decode 估算 | 结果 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 中文解释第 1 次 | 51 | 105 | 2.289s | 约 45.9 tok/s | 完成 |
+| 中文解释第 2 次 | 51 | 70 | 1.395s | 约 50.2 tok/s | 完成，命中 32 token prefix cache |
+| 中文解释第 3 次 | 51 | 70 | 1.807s | 约 38.7 tok/s | 完成，命中 32 token prefix cache |
+| Python 函数生成 | 45 | 135 | 1.524s | 约 88.6 tok/s | 代码和示例完整 |
+| Bash tool-call | 181 | 30 | 0.683s | 约 43.9 tok/s | 返回合法 JSON：printf TOOL_BASELINE_OK |
+
+这组请求的耗时包含 HTTP、prefill 和 decode，估算值使用输出 tokens 除以总请求耗时，因此只能作为端到端参考，不能替代服务内部 decode tok/s。中文三次平均端到端输出估算约 44.9 tok/s。工具调用没有执行命令，只验证模型生成的 tool-call JSON。
+
+这组结果作为后续 6-bit A/B 的固定文本和工具基线。切换 6-bit 后保持提示词、输出上限、温度、思考设置、上下文和 DFlash2 不变，再比较相同字段。

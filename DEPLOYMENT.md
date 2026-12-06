@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | oMLX | http://127.0.0.1:8000/v1 | Qwen4-35B-A3B-4bit | 32K，已验证文本与简单 Bash |
 | Kapitsa | http://127.0.0.1:8001/v1 | nace-ai/Qwen4-35B-A3B-MLX-4bit | 32K，API 文本已验证 |
-| Splash-M1 | http://127.0.0.1:8002/v1 | unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL | 当前服务和 Pi 为 32K，图片与收据 OCR 已验证 |
+| Splash-M1 | http://127.0.0.1:8002/v1 | mlx-community/Qwen4-35B-A3B-6bit | 当前 Pi 试用为 32K；同机 Q4/Q6 首轮速度与五张图片结果见基准 |
 | Ollama（历史） | http://127.0.0.1:11435/v1 | qwen4-35b-a3b-uncensored:latest | 32K，旧模型权重已清理 |
 
 ## 硬件与磁盘（Ollama 历史路线）
@@ -83,7 +83,7 @@ benchmark.py 通过 Python 标准库访问本地 Ollama，不上传 prompt：
 
 ## 量化版本选择
 
-如果要保持图片识别，优先测试支持视觉输入的 Unsloth Dynamic GGUF。Unsloth MLX 4bit 适合文本和代码质量对比，Unsloth Qwen4 指南将其标为纯文本。当前 Splash-M1 已切换到 Unsloth UD-Q4_K_XL，原社区 MLX 4bit 的记录作为历史基线。具体版本和外部评测见 [量化质量对比](QUANTIZATION.md)。
+Unsloth Dynamic GGUF 与社区 MLX 6bit 都支持图片输入。本机 Splash-M1 当前以 MLX 6bit 进行试用；UD-Q4_K_XL 和社区 MLX 4bit 的记录作为历史基线。Q6 的 memory pressure 为 warning，长期稳定性尚未验证。具体版本和外部评测见 [量化质量对比](QUANTIZATION.md)。
 
 ## Kapitsa 与 Splash-M1
 
@@ -91,9 +91,9 @@ Kapitsa 用 Nace 专用权重，社区 MLX 权重直接加载曾报缺少张量�
 
     kapitsa serve --model nace-ai/Qwen4-35B-A3B-MLX-4bit --context 32768 --host 127.0.0.1 --port 8001 --private --slots 1
 
-Splash-M1 当前从 Hugging Face 下载 Unsloth UD-Q4_K_XL 分片及 RadixArk DFlash2 草稿模型。启动示例采用本机目前的 32K 设置。首次启动需要约 37.14GB 主文件，先确认磁盘空间。
+Splash-M1 当前使用 Qwen4-35B-A3B MLX 6bit 与 RadixArk DFlash2。模型文件约 46.05 GB，磁盘空间不足时先清理或转存其他权重。当前服务设置 32K。
 
-    splash-m1 serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL --host 127.0.0.1 --port 8002 --max-context 32768 --max-cache-disk 0
-    pi --model splash-local/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL
+    splash-m1 serve --model mlx-community/Qwen4-35B-A3B-6bit --host 127.0.0.1 --port 8002 --max-context 32768 --default-reasoning-effort none --max-cache-disk 0
+    pi --model splash-local/mlx-community/Qwen4-35B-A3B-6bit
 
 终端 Pi 的 Splash provider 使用 openai-completions、32768 上下文和 16384 最大输出。思考默认关闭；若更改上限，在 Cindy Pi 的模型配置也同步修改，必要时新开会话。目录改名后若已有运行器配置仍引用旧的 ~/ollama，重启前先将模型路径改成实际目录。

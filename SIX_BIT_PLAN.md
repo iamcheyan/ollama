@@ -110,3 +110,32 @@
 
 完成后更新 BENCHMARKS.md、COMPARISON.md、QUANTIZATION.md、DEPLOYMENT.md、TROUBLESHOOTING.md 和网站首页。
 
+
+## 2026-12-06 同口径 MLX Q4 基线
+
+为区分量化位宽与文件格式差异，补测了与目标 6-bit 同属 mlx-community MLX 格式的 4-bit 权重；使用 Splash-M1 1.7.6-m1、自动匹配的 RadixArk DFlash2、32K 上下文、reasoning off、temperature 0。
+
+- 固定短答提示：解释量化位宽对质量、内存、生成速度的影响；每次 55 prompt tokens。
+- 三次 decode：53.63、65.03、65.39 tok/s，平均 **61.35 tok/s**；输出分别 94、102、96 tokens。
+- 视觉复测使用报告里的同一组街景、收据、图表、Python 报错和 Dashboard 图片及相同提示。收据金额核对正确；图表趋势、报错类型/行号和 Dashboard 布局均识别到。街景中部分数量仍是估计。
+- DFlash2 三次短答共草拟 566、接受 167 tokens；请求期间内存状态 normal、温度 nominal，模型实际分配峰值约 23.0 GB。
+- 原始 API 输出保存在本机 vision-benchmark/results/q4-mlx-splashm1-1.7.6/。
+
+后续 Q6 尽量沿用相同提示、上下文、推理设置和图片。Splash 1.7.7 官方构建在本机启动时报告要求 Apple GPU family 9（M3 或更新），因此本机对照使用兼容 M1 的 Splash-M1 1.7.6-m1；这与参考文章的 M5 Pro / Splash 1.7.7 环境不同。
+
+## 2026-12-06 同口径 MLX Q6 初测
+
+已下载并试跑 `mlx-community/Qwen4-35B-A3B-6bit`。运行环境：Apple M1 Max 64GB、Splash-M1 1.7.6-m1、自动匹配 RadixArk DFlash2、32K context、reasoning off、temperature 0。短文本提示与上面的 Q4 MLX 基线相同，prompt 55 tokens，每轮最多生成 128 tokens。
+
+| 测试 | 输出 tokens | 请求耗时 | decode tok/s |
+| --- | ---: | ---: | ---: |
+| 短答第 1 次 | 82 | 1.813s | 57.39 |
+| 短答第 2 次 | 80 | 2.003s | 43.82 |
+| 短答第 3 次 | 82 | 1.573s | 59.38 |
+| **平均** | **81.3** | — | **53.53** |
+
+对照同属 MLX 的 4-bit 平均 61.35 tok/s，Q6 这三次约慢 **12.7%**。样本只有三轮，是初测，不足以代表长时间负载。DFlash2 三轮共草拟 477、接受 148 tokens（约 31% 接受率）。
+
+同一组五张图片也完成初测：街景 96 tokens / 4.46s，收据 64 / 4.56s，图表 77 / 5.07s，Python 报错 79 / 2.54s，Dashboard 116 / 5.97s。收据仍正确识别 ¥3,965 + ¥317 = ¥4,282；Python 截图仍定位到第 3 行 `AttributeError`；其余图片也返回对应内容。视觉回答长度不同，图片请求总耗时包含图像预处理和 prompt prefill，不能仅用总耗时比较解码速度；逐张原始结果见 `vision-benchmark/results/q6-mlx-splashm1-1.7.6/`。
+
+内存是本次的重要限制：运行期间 macOS memory pressure 一直为 `warning`，但温度状态保持 `nominal`，服务未掉线；Splash 状态中的模型峰值分配约 31.8 GB（十进制）。因此目前只能说 Q6 在本机可运行且能完成短文本/图片请求，不能据此断言质量显著胜过 Q4。Pi 的 Splash 入口已切到 Q6，32K 和图片输入设置保留。

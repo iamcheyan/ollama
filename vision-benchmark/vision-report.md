@@ -26,12 +26,26 @@ Pi：已开启图片输入
 
 这不是 OCRBench、ChartQA、DocVQA 或其他公开基准的正式分数，只是从这些任务类型抽取的少量样本。几何图链接下载返回 HTTP 500，因此未纳入本次测试。每类样本只有一张，结果不能代表整体准确率。
 
+## 同系列 MLX 4-bit / 6-bit 对照（2026-12-06）
+
+在同一设备与 Splash-M1 1.7.6-m1 上，对 `mlx-community/Qwen4-35B-A3B-4bit` 与 `mlx-community/Qwen4-35B-A3B-6bit` 重放同一组图片和提示。两版都启用自动匹配的 RadixArk DFlash2，32K 上下文、reasoning off、temperature 0。
+
+| 图片 | 4-bit 输出 / decode | 6-bit 输出 / decode | 6-bit 请求耗时 |
+| --- | ---: | ---: | ---: |
+| 日本街景 | 75 tokens / 52.16 tok/s | 96 / 46.68 tok/s | 4.46 s |
+| 日文收据 | 64 / 168.33 tok/s | 64 / 108.92 tok/s | 4.56 s |
+| 折线图 | 63 / 86.04 tok/s | 77 / 73.63 tok/s | 5.07 s |
+| Python 报错截图 | 116 / 81.68 tok/s | 79 / 70.71 tok/s | 2.54 s |
+| Analytics Dashboard | 173 / 66.42 tok/s | 116 / 43.51 tok/s | 5.97 s |
+
+Q6 仍读对收据的小计 ¥3,965、税 ¥317、总计 ¥4,282，也正确指出 Python 截图第 3 行 `AttributeError`。这些是五张图的样本检查，不是正式视觉基准分数；回答长度不同，decode 速度和总请求耗时都不能单独证明质量优劣。本轮运行期间 memory pressure 为 `warning`，thermal state 为 `nominal`。
+
 ## 文件与复测
 
 - 测试图片保存在本机 vision-benchmark/images/。
 - 每轮完整原始回答与 token 元数据保存在本机 vision-benchmark/results/。
 - 图片和原始长回复由 .gitignore 排除，不会随公开仓库推送。
-- 下一轮切到 6-bit 后使用同一批图片、同一提示、temperature 0、reasoning off，并把图片输出上限设为 1,200 tokens。分别比较准确率、字段核对和总耗时。
+- Q6 原始结果保存在本机 `results/q6-mlx-splashm1-1.7.6/`；后续复测继续使用同一批图片与提示，比较准确率、字段核对和总耗时。
 
 
 ## 本轮样本图片

@@ -10,10 +10,11 @@
 | 日常基线 | oMLX + 社区 MLX 4bit | 短输出平均 66.84–69.51 tok/s，最长完成 64,991 token 的标记检索，Pi 两步 Bash 已验证。 |
 | 运行器实验 | Kapitsa + Nace MLX 4bit | 32K 启动，MTP 已加载，中文文本请求通过。 |
 | 质量优先实验 | Splash-M1 + Unsloth UD-Q4_K_XL | 当前 Pi 选用 32K，图片和收据 OCR 通过。 |
+| 6-bit 试用 | Splash-M1 + 社区 MLX 6bit + DFlash2 | 首轮三次短答平均 53.53 tok/s；五张视觉样本返回结果，memory pressure 为 warning。 |
 
 ## 怎么选
 
-当前 Pi 的 Splash-M1 路线选用 **Unsloth UD-Q4_K_XL，32K**。图片和日文收据 OCR 已通过。oMLX 32K 是历史长文本与工具调用基线。各路线尚未完成同口径质量与速度 A/B。
+Pi 的 Splash-M1 入口当前指向 **Qwen4-35B-A3B MLX 6-bit，32K**，用于试用。首轮同口径短答平均 53.53 tok/s，低于 4-bit 基线的 61.35 tok/s；内存压力为 warning，尚无盲评证据证明质量提升。oMLX 32K 是历史长文本与工具调用基线。
 
 - [全路线对比、之前与现在](COMPARISON.md)
 - [基准对比、历史结果和测试方法](BENCHMARKS.md)

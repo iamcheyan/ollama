@@ -7,12 +7,12 @@
 | 指标 | Ollama（历史） | oMLX 0.8.5 | Kapitsa 0.2.43 | Splash-M1 1.7.6-m1 |
 | --- | --- | --- | --- | --- |
 | 权重 | AtomicChat IQ2_XS GGUF，主权重 24.23 GB + 投影 0.90 GB | 社区 MLX 4bit，32.2 GB | Nace MLX 4bit，下载 35.35 GB | 原社区 MLX 4bit；现 Unsloth UD-Q4_K_XL GGUF，下载约 37.14 GB |
-| 本机服务与 Pi 配置 | 11435，历史 32K | 8000，历史 32K，单独测到 64K | 8001，32K；API 已通 | 8002；原社区 MLX 曾配置 512K；现 XL 服务与 Pi 为 32K |
-| 生成速度 | 46.39 tok/s，32K 三次均值 | 66.84–69.51 tok/s，三个窗口各三次均值，每次输出 128 tokens | 无可比样本 | 原社区 MLX 75.8 tok/s，4 tokens；现 XL 50.8 tok/s，约 60 tokens，见下文 |
+| 本机服务与 Pi 配置 | 11435，历史 32K | 8000，历史 32K，单独测到 64K | 8001，32K；API 已通 | 8002；Pi 当前为 MLX 6bit 试用，32K；XL 数据保留作历史对照 |
+| 生成速度 | 46.39 tok/s，32K 三次均值 | 66.84–69.51 tok/s，三个窗口各三次均值，每次输出 128 tokens | 无可比样本 | MLX Q4 61.35 tok/s；MLX Q6 53.53 tok/s（三次均值）；XL 50.8 tok/s 历史短样本 |
 | 最长完成检索 | 19,892 tokens，32K 预填充 52.48 秒；64K 设置下同输入 55.84 秒 | 64,991 tokens，预填充 114.73 秒，生成 40.46 tok/s | 未测 | 原社区 MLX 的 400,048 token 请求中止；XL 未测 |
 | Pi 工具调用 | 单次 Bash 通过 | 单次和连续两次 Bash 通过 | 未测 | XL 未完成复杂工具链测试 |
-| 图像 | 历史投影已下载，未验证 | 模型支持，未验证 | 服务声明支持，未验证 | 原社区 MLX 图片颜色通过；XL 图片颜色与日文收据 OCR 通过 |
-| 内存与缓存观察 | 两档 Ollama 报告 12.1–12.3 GB size_vram | 约 19–21 GB 常驻观察值 | 引擎报告启动分配 23.08 GB，另有 12.8 GB PLE 映射，MTP 深度 2 | INT8 KV；启动日志显示约 10.7 GiB PLE 表留在 SSD；长测关闭 SSD KV 缓存 |
+| 图像 | 历史投影已下载，未验证 | 模型支持，未验证 | 服务声明支持，未验证 | MLX Q6 五张样本返回结果；MLX Q4 与 XL 旧样本保留 |
+| 内存与缓存观察 | 两档 Ollama 报告 12.1–12.3 GB size_vram | 约 19–21 GB 常驻观察值 | 引擎报告启动分配 23.08 GB，另有 12.8 GB PLE 映射，MTP 深度 2 | Q6 峰值分配约 31.8 GB、memory pressure warning；INT8 KV、PLE 表流式读取 |
 
 内存行汇总各引擎的不同统计口径，不能作为同口径内存排名；速度受权重、提示、样本长短和缓存影响。按已完成的检索和工具任务，oMLX 的日常基线证据最完整。Splash-M1 发布说明里的 116.4 tok/s 是开发者在同规格 M1 Max、DFlash2 开启、短代码任务上的外部单请求结果。见 [Splash-M1 1.7.6-m1 发布记录](https://github.com/paperniuk/splash/releases/tag/1.7.6-m1)。
 
@@ -158,7 +158,7 @@ Ollama 单次响应字段 eval_count 是生成 token 数，eval_duration 单位�
 
 6-bit 主要改变权重质量和占用，不能保证更快。Splash 和 DFlash2 主要改变推理效率，DFlash2 让草稿模型先猜多个 token，由主模型并行验证。多个请求同时运行时，总吞吐可能增加，但每个请求通常会分到更少的带宽和 KV cache，因此单请求速度与并发总吞吐必须分开记录。
 
-文章中 M5 Pro 64GB 的 43.2 到 89.5 tok/s 是特定设备、6-bit 权重、Splash 和 DFlash2 组合的结果。它不能直接作为本机 M1 Max 的预期值。本机当前 UD-Q4_K_XL 的图片和 OCR 结果已经记录，6-bit 与并发测试仍待按同一提示和同一输出上限补测。
+文章中 M5 Pro 64GB 的 43.2 到 89.5 tok/s 是特定设备、6-bit 权重、Splash 和 DFlash2 组合的结果。它不能直接作为本机 M1 Max 的预期值。本机现已完成 MLX 4-bit 与 6-bit 的首轮同提示对照；并发测试仍待固定 1、2、4 路负载后补测。
 
 ## 当前 UD-Q4_K_XL 固定基线（2026-12-06）
 
@@ -185,3 +185,14 @@ Ollama 单次响应字段 eval_count 是生成 token 数，eval_duration 单位�
 ## Q4_K_XL 视觉基线
 
 本机 Splash-M1 / UD-Q4_K_XL 已完成街景、日文收据、折线图、Python 报错截图和 Dashboard 的视觉冒烟测试。收据总计核对正确；Python 错误定位正确；UI 层级描述准确。截图转 HTML 仅生成结构骨架，长代码输出达到 token 上限。完整样本、限制和请求时间见 vision-benchmark/vision-report.md。图片与逐字输出留在本地，供 6-bit A/B 使用。
+
+## MLX 4-bit / 6-bit 同口径首测（2026-12-06）
+
+Apple M1 Max 64GB，Splash-M1 1.7.6-m1、RadixArk DFlash2 自动启用、32K、reasoning off、temperature 0；同一条 55-token 中文提示，每个模型三次、最多 128 输出 tokens。
+
+| 模型 | Decode tok/s（三次） | 平均 | DFlash2 草拟 / 接受 | 内存状态 |
+| --- | --- | ---: | ---: | --- |
+| `mlx-community/Qwen4-35B-A3B-4bit` | 53.63 / 65.03 / 65.39 | **61.35** | 566 / 167 | normal，nominal，峰值约 23.0 GB |
+| `mlx-community/Qwen4-35B-A3B-6bit` | 57.39 / 43.82 / 59.38 | **53.53** | 477 / 148 | warning，nominal，峰值约 31.8 GB |
+
+这组 Q6 初测比 Q4 慢约 12.7%。它证明模型可以在当前 64GB Mac 上启动并完成短请求，但 memory pressure 为 warning；还需观察更长会话与实际 Agent 工作负载。该对照只比较同系列 MLX 量化，不等同于 Q4_K_XL GGUF 与 Q6 的格式对比，也不能据此比较质量高低。五张图片的 Q6 结果和逐项速度保存在本机 `vision-benchmark/results/q6-mlx-splashm1-1.7.6/`。

@@ -20,11 +20,12 @@ Qwen4-35B-A3B 的模型规模、推理引擎和量化权重是三个不同变量
 | 版本 | 视觉输入 | MTP / 推测解码 | 适合方向 | 本机状态 |
 | --- | --- | --- | --- | --- |
 | `mlx-community/Qwen4-35B-A3B-4bit` | 支持 | Splash-M1 配套 DFlash2 | 图片、快速体验 | 原版本，Pi 图片识别已验证 |
+| `mlx-community/Qwen4-35B-A3B-6bit` | 支持 | Splash-M1 自动选择 RadixArk DFlash2 | 质量与速度折中试用 | 已下载；Pi 当前试用，首测 53.53 tok/s、memory pressure warning |
 | `unsloth/Qwen4-35B-A3B-MLX-4bit` | Unsloth 指南标为纯文本 | 不含 MTP 头 | 文本和代码质量 | 尚未在本机部署 |
 | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` | 支持 | 配套推测解码 | 图片、代码和 Agent | 尚未在本机部署 |
 | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL` | 支持 | 配套推测解码 | 64GB Mac 上优先质量 | 当前使用，收据 OCR 已验证 |
 
-当前 Splash-M1 已从社区 MLX 4bit 切换到 Unsloth UD-Q4_K_XL GGUF。两者都支持视觉输入，当前 XL 版本搭配 Splash-M1 的 DFlash2。详细本机结果见下文。
+Splash-M1 曾从社区 MLX 4bit 切换到 Unsloth UD-Q4_K_XL GGUF；本轮又加载社区 MLX 6bit 做同口径对照。Q6 可运行并支持视觉输入，但当前短答平均 53.53 tok/s、macOS memory pressure 为 warning。Pi 的 Splash 入口当前指向 Q6 试用配置；详细结果见下文和 `SIX_BIT_PLAN.md`。
 
 ## Q3 也不能只看位宽
 
@@ -32,10 +33,10 @@ Unsloth 的 Qwen4 量化表中，部分 Dynamic Q3 版本在它们的准确率�
 
 ## 对这台 M1 Max 64GB 的建议
 
-1. 当前使用 UD-Q4_K_XL，文本、图片和收据 OCR 冒烟通过。
-2. 原社区 MLX 4bit 作为历史视觉与速度基线，后续应按同提示、同输出长度重测。
-3. 如需平衡磁盘与质量，可继续测试 UD-Q4_K_M；纯文本任务可单独测试 Unsloth MLX 4bit。
-5. 所有版本固定相同提示、相同上下文、相同输出上限，分别记录速度、首 token 延迟、工具成功率、图片识别和长文本检索。
+1. 日常稳定运行可继续使用已有的 oMLX 4bit 或 UD-Q4_K_XL 路线；Splash MLX Q6 目前是试用配置，不应仅凭位宽认为质量更好。
+2. 同口径短答中，MLX 4bit 为 61.35 tok/s，MLX 6bit 为 53.53 tok/s；Q6 运行时 memory pressure 为 warning。
+3. 若要决定是否长期使用 Q6，还需用相同提示盲评代码、工具调用、OCR 和长文本，并观察持续会话内存。
+4. 其他量化版本继续固定相同提示、上下文和输出上限，分别记录速度、首 token 延迟、工具成功率、图片识别和长文本检索。
 
 ## 相关资源
 
@@ -84,7 +85,7 @@ Splash 和 DFlash2 主要解决推理速度。它们不会重新训练模型，�
 - 每个请求的平均延迟
 - 工具调用成功率和回答质量
 
-因此，文章中的 43.2 到 89.5 tok/s 说明它在同一台 M5 Pro 上完成了一次引擎和投机解码优化。它不能直接推导出本机 M1 Max 也会达到 89.5 tok/s。本机原社区 MLX 4bit 的 75.8 tok/s 只是短请求冒烟样本，6-bit 和并发数据仍待统一测试。
+因此，文章中的 43.2 到 89.5 tok/s 说明它在同一台 M5 Pro 上完成了一次引擎和投机解码优化。它不能直接推导出本机 M1 Max 也会达到 89.5 tok/s。本机 MLX 4bit / 6bit 的第一轮同提示测试已完成，Q6 约慢 12.7%；并发数据仍待统一测试。
 
 ## 质量和速度的优化边界
 

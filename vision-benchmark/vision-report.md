@@ -32,3 +32,29 @@ Pi：已开启图片输入
 - 每轮完整原始回答与 token 元数据保存在本机 vision-benchmark/results/。
 - 图片和原始长回复由 .gitignore 排除，不会随公开仓库推送。
 - 下一轮切到 6-bit 后使用同一批图片、同一提示、temperature 0、reasoning off，并把图片输出上限设为 1,200 tokens。分别比较准确率、字段核对和总耗时。
+
+
+## 本轮样本图片
+
+下列就是本报告实际发送给本机模型的图片。报告中的识别结论对应这些样本，而不是另选的相似图片。
+
+### 日本街景
+
+![街景样本，含商业招牌、行人、骑车人和车辆](images/street.jpg)
+
+### 日文收据
+
+![收据样本，显示商品行、小计、税额和总计](images/receipt.jpg)
+
+### 折线图
+
+![图表样本，包含四条月度折线](images/chart.jpg)
+
+### Python 报错截图
+
+![VS Code 截图，整数调用 capitalize 方法后触发 AttributeError](images/python_errors.jpg)
+
+### Analytics Dashboard
+
+![深色 Analytics Dashboard 截图，包含侧栏、折线图、转化漏斗和国家列表](
+images/ui_dashboard.jpg)

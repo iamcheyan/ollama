@@ -23,6 +23,8 @@ PAGES = {
 
 def render(path):
     source = (ROOT / path).read_text(encoding='utf-8')
+    if path == 'vision-benchmark/vision-report.md':
+        source = source.replace('(images/', '(vision-benchmark/images/')
     for name, (anchor, _) in PAGES.items():
         source = source.replace(f']({name})', f'](#{anchor})')
     lines = source.splitlines()
@@ -46,6 +48,10 @@ def main():
     template = (ROOT / 'site' / 'index.template.html').read_text(encoding='utf-8')
     (output / 'index.html').write_text(template.replace('{{NAV}}', nav).replace('{{DOCS}}', sections), encoding='utf-8')
     shutil.copyfile(ROOT / 'site' / 'styles.css', output / 'styles.css')
+    public_images = output / 'vision-benchmark' / 'images'
+    public_images.mkdir(parents=True, exist_ok=True)
+    for image in (ROOT / 'vision-benchmark' / 'images').glob('*.jpg'):
+        shutil.copyfile(image, public_images / image.name)
 
 
 if __name__ == '__main__':

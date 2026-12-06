@@ -1,0 +1,31 @@
+:root { color-scheme: light; --ink: #142621; --paper: #f5f6ef; --line: #cbd4c8; --accent: #24694d; font: 16px/1.65 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:focus-visible, [tabindex]:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.hero { padding: clamp(1.25rem, 6vw, 5rem) max(1.25rem, calc((100vw - 74rem) / 2)); background: #142621; color: #f5f6ef; }
+.wordmark, .hardware { font-family: ui-monospace, monospace; letter-spacing: .08em; color: #b9edbb; }
+.wordmark { font-weight: 700; }
+.hardware { margin: 2.5rem 0 .5rem; }
+h1 { font-size: clamp(2rem, 6.5vw, 5.5rem); line-height: 1.1; margin: .4rem 0 1rem; letter-spacing: -.035em; }
+.intro { max-width: 32rem; color: #d8e8dd; }
+.action { display: inline-block; margin-top: 1rem; padding: .55rem .9rem; background: #b9edbb; color: #142621; font-weight: 650; border-radius: .35rem; }
+.layout { display: grid; grid-template-columns: 10rem minmax(0, 1fr); max-width: 76.5rem; margin: auto; gap: 2rem; padding: 1.25rem; }
+nav { display: flex; flex-direction: column; align-self: start; gap: .7rem; position: sticky; top: 1rem; padding-top: 1rem; }
+nav a { font-size: .9rem; }
+.doc { border-bottom: 1px solid var(--line); padding: 1rem 0 2.25rem; scroll-margin-top: 1rem; overflow-wrap: anywhere; }
+h2 { line-height: 1.25; font-size: 1.65rem; }
+h3 { line-height: 1.4; }
+.doc p, .doc ul, .doc ol { max-width: 76ch; }
+.table-scroll, pre { overflow-x: auto; border: 1px solid var(--line); border-radius: .4rem; }
+table { border-collapse: collapse; width: 100%; background: #fff; font-size: .9rem; }
+th, td { text-align: start; padding: .65rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+th { background: #e4ede1; }
+td { min-width: 7.5rem; }
+pre { background: #e4ede1; padding: .9rem; overflow-wrap: normal; }
+footer { max-width: 76.5rem; margin: auto; padding: 1.25rem; }
+@media (max-width: 720px) {
+  .layout { display: block; }
+  nav { position: static; flex-direction: row; flex-wrap: wrap; }
+  .hero { padding-bottom: 2rem; }
+}

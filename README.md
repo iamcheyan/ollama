@@ -1,64 +1,28 @@
-# Qwen4-35B-A3B Uncensored：Mac 本地部署与实测
+# RunLocal · 一台 Mac 的本地模型实验室
 
-面向 Apple Silicon 用户的中文文档库：记录 AtomicChat 的 Qwen4-35B-A3B-Uncensored GGUF 在 Ollama 与 Pi 中的部署、参数选择、基准测试和问题排查。Markdown 是文档源，网站从这些文件构建。
+在一台 M1 Max、64 GB 统一内存的 Mac 上，记录模型怎么跑起来、能处理多长的输入，以及接进 Pi 后能做什么。第一组实验围绕 Qwen4 35B 展开，从 Ollama 的 GGUF 基线走到 oMLX、Kapitsa 和 Splash-M1。
 
-## 先看结论
+## 之前与现在
 
-- 实测设备：Apple M1 Max，统一内存 64 GB。
-- 当前推荐：**32K 上下文**；短回答约 **46.39 tokens/s**（3 次平均）。
-- 已通过约 19.9K 输入 token 的长上下文标记回忆测试，以及 Pi 调用 Bash 的冒烟测试。
-- AD-IQ2_XS 权重约 24.23 GB；F16 视觉投影约 0.90 GB。
-- 当前 Pi 入口为**纯文本**。视觉投影已下载，但识图链路未验证。
-- 单机初步测试不能推断 16 GB Mac 的速度或可用性。
+| 阶段 | 路线 | 观察到的结果 |
+| --- | --- | --- |
+| 起点 | Ollama + AtomicChat IQ2_XS | 32K 配置三次短答平均 46.39 tok/s，19,892 token 检索通过。旧权重已从本机清理。 |
+| 日常基线 | oMLX + 社区 MLX 4bit | 短输出平均 66.84–69.51 tok/s，最长完成 64,991 token 的标记检索，Pi 两步 Bash 已验证。 |
+| 运行器实验 | Kapitsa + Nace MLX 4bit | 32K 启动，MTP 已加载，中文文本请求通过。 |
+| 长窗口实验 | Splash-M1 + 社区 MLX 4bit | Pi 与服务配置到 512K，短文本通过。400,048 token 请求未完成。 |
 
-## 文档
+## 怎么选
 
-- [模型组成、量化与限制](MODEL.md)
-- [安装、启动、Pi 配置](DEPLOYMENT.md)
-- [上下文与速度测试](BENCHMARKS.md)
-- [错误日志与排查](TROUBLESHOOTING.md)
+日常 Pi 编程先用 **oMLX 32K**，它有已完成的长文本检索和工具调用证据。需要更长材料时，oMLX 64K 已通过约 65K 的检索，但冷预填充约 115 秒。**Splash-M1** 适合试交互速度和更大窗口，**Kapitsa** 适合试 Nace 权重和 MTP。各路线的提示、量化和输出长度不同，暂时无法排出统一速度或质量冠军。
 
-## 快速运行
+- [全路线对比、之前与现在](COMPARISON.md)
+- [基准对比、历史结果和测试方法](BENCHMARKS.md)
+- [模型与量化版本](MODEL.md)
+- [启动与 Pi 配置](DEPLOYMENT.md)
+- [故障与恢复记录](TROUBLESHOOTING.md)
 
-准备好模型文件、Ollama 0.40.21+ 和仓库目录后：
+## 持续更新
 
-    ./start-local.sh
-    CLI=runtime/Ollama.app/Contents/Resources/ollama
-    OLLAMA_HOST=127.0.0.1:11435 "$CLI" create qwen4-35b-a3b-uncensored -f Modelfile
-    OLLAMA_HOST=127.0.0.1:11435 "$CLI" run qwen4-35b-a3b-uncensored
+Markdown 和原始 JSONL 保存在公开仓库。每条记录注明机器、运行器、模型、上下文配置、实际输入和样本数。大文件和本机凭据留在本地。
 
-完整下载、磁盘空间和 Pi 配置见 [部署说明](DEPLOYMENT.md)。
-
-## 配置快照
-
-    Ollama endpoint: http://127.0.0.1:11435
-    Model: qwen4-35b-a3b-uncensored:latest
-    Context: 32768 tokens
-    Pi output limit: 2048 tokens
-    Pi input: text only
-
-## 更新
-
-编辑仓库 Markdown 并推送到 main。打开网站时会自动同步 main 上最新的 Markdown；刷新页面即可查看更新，不需要为纯文档修改重新部署 Site。网站 UI 或构建器改动才需要发布新 Site 版本。GGUF、运行时、日志和机器凭据都不进入 Git。基准记录应包含设备、日期、上下文、token 数和重复次数，并注明小样本。
-
-## 在线文档网站
-
-[ollama.iamcheyan.com](https://ollama.iamcheyan.com) 会在访问时同步本仓库的最新 Markdown。
-
-## 来源
-
-- [AtomicChat GGUF 模型卡](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF)
-- [Qwen 官方模型卡](https://huggingface.co/Qwen/Qwen4-35B-A3B)
-- [公开文档仓库](https://github.com/iamcheyan/ollama)
-
-模型卡说明和本机实测分开标注。“Uncensored”名称不保证任意提示都不会被拒答。
-
-
-## MLX 试用结果
-
-同一台 M1 Max 上，Qwen4 MLX 4bit 的热输出测试约 66.8–69.5 tok/s；多样化日志检索在 16K/32K/64K 均精确找回标记。32K 当前是质量、等待时间与可用空间的折中推荐。Pi 的单次与连续两步 Bash 工具调用均通过。完整方法、原始结果、限制和错误记录见 [MLX 基准](BENCHMARKS.md#mlx--omlxqwen4-原生-apple-silicon-测试2026-12-06)。
-
-- [模型组成、量化与限制](MODEL.md)
-- [安装、启动、Pi 配置](DEPLOYMENT.md)
-- [上下文与速度测试（含 MLX/oMLX）](BENCHMARKS.md)
-- [错误日志与排查](TROUBLESHOOTING.md)
+网站源码位于 site/。运行 uv run site/build.py 可把 Markdown 编译成静态站，输出到 site/dist/。

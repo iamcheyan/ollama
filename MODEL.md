@@ -2,14 +2,14 @@
 
 ## 模型组成
 
-运行对象是 AtomicChat 发布的 Qwen4-35B-A3B-Uncensored GGUF，本机选用 AD-IQ2_XS 量化文件，以 qwen4-35b-a3b-uncensored:latest 加载。
+本轮以 Qwen4-35B-A3B 为共同架构，涉及社区 MLX 4bit、Kapitsa 的 Nace MLX 4bit 和 AtomicChat GGUF。历史 Ollama 运行对象是 AtomicChat 发布的 Qwen4-35B-A3B-Uncensored GGUF，本机选用 AD-IQ2_XS 量化文件，以 qwen4-35b-a3b-uncensored:latest 加载。
 
 Qwen 官方模型卡描述 Qwen4-35B-A3B 为多模态混合专家（MoE）：35B 是专家参数总量，每个 token 激活约 3B 专家参数；卡片还列出 20B n-gram embedding 与 2B MTP。这不是每一步完整运算 35B 的稠密模型，也不应简单相加称作常规稠密参数量。官方架构标注 1,048,576 token 上下文上限；这是架构值，不是本机验证设置。
 
 - [官方基础模型](https://huggingface.co/Qwen/Qwen4-35B-A3B)
 - [AtomicChat GGUF 发布](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF)
 
-## 本机文件与量化
+## 历史 GGUF 文件与量化
 
 | 文件 | 用途 | 大小 |
 | --- | --- | ---: |
@@ -24,13 +24,13 @@ Qwen 官方模型卡描述 Qwen4-35B-A3B 为多模态混合专家（MoE）：35B
 
 ## 上下文与记忆
 
-当前 Ollama 与 Pi 配置为 **32,768 token**。窗口计入系统提示、聊天历史、工具定义和结果、本轮输入与生成内容。Pi 到达自动压缩阈值时会摘要旧消息来腾出空间，被摘要或丢弃的细节可能无法准确回忆。更大窗口有助于保留更长的原文，但不是永久记忆。重要事实应写入文档；调配置后开新 session，旧 session 可能沿用创建时的窗口。
+历史 Ollama 与 Pi 配置为 **32,768 token**。oMLX 日常为 32K，Splash-M1 已配置到 512K；已完成的检索范围看[基准对比](BENCHMARKS.md)。窗口计入系统提示、聊天历史、工具定义和结果、本轮输入与生成内容。Pi 到达自动压缩阈值时会摘要旧消息来腾出空间，被摘要或丢弃的细节可能无法准确回忆。更大窗口有助于保留更长的原文，但不是永久记忆。重要事实应写入文档；调配置后开新 session，旧 session 可能沿用创建时的窗口。
 
 本机对比见 [基准记录](BENCHMARKS.md)。32K 是目前兼顾余量和实测性能的默认，不是所有设备的通用最优值。
 
 ## 视觉能力状态
 
-基础模型支持图像输入，上游 GGUF 提供 F16 projector。本机已下载 projector，但 Pi provider 当前配置为文本输入，**端到端识图尚未验证**。
+基础模型支持图像输入，上游 GGUF 提供 F16 projector。历史 Ollama 下载过 projector，Pi 的该 provider 配置为文本输入，**端到端识图尚未验证**。
 
 ## 采样参考
 

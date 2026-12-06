@@ -11,3 +11,5 @@ __pycache__/
 omlx-models/
 install/
 *.dmg
+
+/site/dist/

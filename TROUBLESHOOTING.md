@@ -1,6 +1,6 @@
 # 故障排查与错误记录
 
-下面记录部署过程中实际出现的问题。遇到新报错时，保留原始信息、时间、Pi session、上下文占用和 Ollama 日志，再根据证据定位。
+下面记录部署过程中实际出现的问题。遇到新报错时，保留原始信息、时间、Pi session、上下文占用和对应引擎日志，再根据证据定位。
 
 ## Bash 工具参数 JSON 不完整
 
@@ -31,7 +31,7 @@ Pi 历史记录里的 curl 外网请求遇到 DNS 解析失败；当时 en0 未�
 
 ## 状态栏仍显示 8K
 
-旧 session 可能保留启动时 context。曾出现 Pi models.json 为 8192、Ollama 已改为 16384 的不同步，之后分别校正。当前默认 32768。刷新模型列表或新建 session，并分别检查 Pi 模型目录、托管 Pi 配置和 Ollama 设置。
+旧 session 可能保留启动时 context。曾出现 Pi models.json 为 8192、Ollama 已改为 16384 的不同步，之后分别校正。该历史 Ollama 配置最终为 32768。刷新模型列表或新建 session，并分别检查 Pi 模型目录、托管 Pi 配置和 Ollama 设置。
 
 ## Ollama missing blob 警告
 
@@ -52,7 +52,7 @@ Pi 历史记录里的 curl 外网请求遇到 DNS 解析失败；当时 en0 未�
 
 ## oMLX 首次加载返回 HTTP 507
 
-原始错误：模型估算约 31.44 GB，超过 `safe` memory guard 的约 16.07 GB ceiling。通过 oMLX Admin API 将 `memory_guard_tier` 从 `safe` 调成 `balanced` 后，同一模型成功加载；实测常驻约 19–21 GB。不要为了绕过保护盲目改成 aggressive；先查看 Activity Monitor 的内存压力和其他模型是否驻留。详见 [oMLX 部署步骤](DEPLOYMENT.md#原生-mlx--omlx-试用)。
+原始错误：模型估算约 31.44 GB，超过 `safe` memory guard 的约 16.07 GB ceiling。通过 oMLX Admin API 将 `memory_guard_tier` 从 `safe` 调成 `balanced` 后，同一模型成功加载；实测常驻约 19–21 GB。不要为了绕过保护盲目改成 aggressive；先查看 Activity Monitor 的内存压力和其他模型是否驻留。详见 [oMLX 部署步骤](DEPLOYMENT.md)。
 
 ## MLX 短请求工具调用
 
@@ -61,3 +61,12 @@ Pi 历史记录里的 curl 外网请求遇到 DNS 解析失败；当时 en0 未�
 ## oMLX safe memory guard 无法加载
 
 本机首次返回 HTTP 507，不是模型文件损坏。safe ceiling 不够容纳模型，切换 balanced 后载入。另注意 app 的 GUI 启动在本次环境没有自动打开 API；`./start-mlx-local.sh` 以前台方式启动 CLI server，可见日志并绑定 loopback。若端口冲突先检查 `lsof -nP -iTCP:8000 -sTCP:LISTEN`，不要直接 kill 不明进程。
+
+## Splash-M1：Pi 报 ECONNREFUSED 8002
+
+Pi 的配置仍在，但当时没有进程在本机 8002 端口监听。上一次有记录的请求输入为 400,048 tokens，测试中止后服务不可用；日志没有提供退出原因。重启后 512K 配置的短中文请求通过。检查方法：
+
+    lsof -nP -iTCP:8002 -sTCP:LISTEN
+    curl -fsS http://127.0.0.1:8002/status
+
+如果目录已改名，检查服务命令的模型目录，再按[部署说明](DEPLOYMENT.md)启动。启动日志出现 Ready 后再发请求。

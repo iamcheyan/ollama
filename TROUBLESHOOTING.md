@@ -77,3 +77,17 @@ Pi 历史记录里的 curl 外网请求遇到 DNS 解析失败；当时 en0 未�
     curl -fsS http://127.0.0.1:8002/v1/models
 
 若无监听，检查启动的是 `1.7.7-m1` 而非官方 M3+ 版，然后按[部署说明](DEPLOYMENT.md)前台启动。只在看到 `Ready` 后使用 Pi。前台进程退出或终端关闭后，Pi 会再次收到 connection refused。模型文件和 DFlash2 已在本机缓存，不必重新下载。Pi 与服务当前都配置为 512K，但这只是上限，长输入仍可能因耗时或内存压力失败。
+
+### 使用 launchd 时
+
+当前常驻服务由 `com.iamcheyan.splash-qwen4-q6` 管理。检查状态和最近启动日志：
+
+    launchctl print gui/$(id -u)/com.iamcheyan.splash-qwen4-q6
+    tail -50 ~/Library/Logs/splash-qwen4-q6.err.log
+    tail -50 ~/Library/Logs/splash-qwen4-q6.out.log
+
+手动重启：
+
+    launchctl kickstart -k gui/$(id -u)/com.iamcheyan.splash-qwen4-q6
+
+`KeepAlive` 会在服务退出后重新拉起它。若服务没有加载，运行仓库脚本 `./launchd/install-splash-qwen4-q6.sh` 重建并加载 LaunchAgent。启动后先等日志出现 `Ready`，再检查 `/health` 和 `/v1/models`。避免同时从 Splash GUI 或另一个终端启动第二份 8002 服务。

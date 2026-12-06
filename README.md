@@ -16,12 +16,16 @@
 
 Pi 的 Splash-M1 入口当前指向 **Qwen4-35B-A3B MLX 6-bit，512K 窗口上限**，用于试用。首轮同口径短答平均 53.53 tok/s，低于 4-bit 基线的 61.35 tok/s；内存压力为 warning，尚无盲评证据证明质量提升。512K 是配置值，约 400K 输入测试未完成。oMLX 32K 是历史长文本与工具调用基线。
 
+## 常驻服务
+
+Q6 已由 macOS `launchd` 作为用户级服务管理：登录后自动启动，进程异常退出时自动拉起。服务绑定 `127.0.0.1:8002`，运行 Splash-M1 1.7.7-m1、Qwen4 Q6 和 DFlash2。安装脚本、重启/停止命令与日志位置见 [Splash-M1 常驻服务部署](DEPLOYMENT.md)。
+
 - [全路线对比、之前与现在](COMPARISON.md)
 - [基准对比、历史结果和测试方法](BENCHMARKS.md)
 - [模型与量化版本](MODEL.md)
 - [量化质量对比](QUANTIZATION.md)
 - [6-bit 升级与 A/B 测试计划](SIX_BIT_PLAN.md)
-- [启动与 Pi 配置](DEPLOYMENT.md)
+- [Splash-M1 常驻服务与 Pi 配置](DEPLOYMENT.md)
 - [故障与恢复记录](TROUBLESHOOTING.md)
 - [视觉能力测试报告](vision-benchmark/vision-report.md)
 

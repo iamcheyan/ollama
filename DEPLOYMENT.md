@@ -93,7 +93,36 @@ Kapitsa 用 Nace 专用权重，社区 MLX 权重直接加载曾报缺少张量�
 
 Splash-M1 当前使用 Qwen4-35B-A3B MLX 6bit 与 RadixArk DFlash2。模型文件约 46.05 GB，磁盘空间不足时先清理或转存其他权重。Pi 的模型上限与服务均配置为 512K（524,288 tokens）；这只是窗口上限，不代表 512K 长输入已经稳定完成。本机 M1 Max 必须使用 Apple GPU family 7/8 兼容的 `1.7.7-m1` 构建。官方 Splash 1.7.7 需要 M3 或更新芯片，不能在 M1 Max 启动。
 
-本机已验证的启动方式（模型和 DFlash2 已下载在下列目录；若本机路径不同，请替换路径）。以前台方式启动，保持这个终端进程运行：
+### macOS 常驻服务（推荐）
+
+本机用 LaunchAgent（macOS `launchd` 的用户级服务）运行 Splash。它在用户登录时启动，并通过 `KeepAlive` 在进程退出后自动重启；重启 Mac 后需要先登录用户账户，Metal 模型服务才会启动。服务只绑定 `127.0.0.1`，不会开放给局域网或公网。
+
+仓库内的 `launchd/install-splash-qwen4-q6.sh` 会读取 Hugging Face `refs/main` 找到本机 Q6 snapshot，使用已下载的 DFlash2，并生成当前用户专属的 plist：
+
+    cd ~/runlocal
+    ./launchd/install-splash-qwen4-q6.sh
+
+脚本默认查找 Splash-M1 1.7.7-m1、Qwen4 Q6 和 DFlash2 的默认目录。若安装路径不同，可以覆盖环境变量后运行，例如 `SPLASH_ROOT=/path/to/splash MODEL_DIR=/path/to/q6 DRAFT_MODEL_DIR=/path/to/dflash ./launchd/install-splash-qwen4-q6.sh`。安装会先卸载并替换同名服务；如果 8002 已有旧进程，脚本加载后可能需要先停止旧进程再重新安装。
+
+常用管理命令：
+
+    LABEL=com.iamcheyan.splash-qwen4-q6
+    DOMAIN="gui/$(id -u)"
+    launchctl print "$DOMAIN/$LABEL"          # 状态
+    launchctl kickstart -k "$DOMAIN/$LABEL"   # 重启
+    launchctl bootout "$DOMAIN/$LABEL"        # 停止并卸载
+    launchctl bootstrap "$DOMAIN" "$HOME/Library/LaunchAgents/$LABEL.plist"  # 重新加载
+
+日志位置：`~/Library/Logs/splash-qwen4-q6.out.log` 与 `~/Library/Logs/splash-qwen4-q6.err.log`。检查服务：
+
+    curl -fsS http://127.0.0.1:8002/health
+    curl -fsS http://127.0.0.1:8002/v1/models
+
+当前用户的实际 LaunchAgent 文件是 `~/Library/LaunchAgents/com.iamcheyan.splash-qwen4-q6.plist`；仓库保存安装脚本以便迁移和重建，不提交含用户绝对路径的机器专属 plist。
+
+### 前台临时启动（调试用）
+
+模型和 DFlash2 已下载在本机目录。需要手动调试时可用以下命令前台运行；常驻使用请采用上面的 LaunchAgent：
 
     SPLASH=/Users/tetsuya/Applications/splash-1.7.7-m1-arm64-macos26
     MODEL=/Users/tetsuya/.cache/huggingface/hub/models--mlx-community--Qwen4-35B-A3B-6bit/snapshots/019909c5435af1b764de1d342cfd710d1e90fbcb
@@ -129,4 +158,4 @@ Splash-M1 当前使用 Qwen4-35B-A3B MLX 6bit 与 RadixArk DFlash2。模型文�
     curl -fsS http://127.0.0.1:8002/health
     curl -fsS http://127.0.0.1:8002/v1/models
 
-停止服务时在运行它的终端按 `Ctrl+C`；再次出现 connection refused 时按 [故障排查](TROUBLESHOOTING.md) 检查监听与启动版本。不要把本地 API 端口暴露到公网。此前约 400K token 的压力测试未完成并在之后遇到过服务不可用；没有证据确认进程退出是 OOM，因此不要把 512K 上限写成已完成的长上下文能力测试。
+手动启动的服务可在终端按 `Ctrl+C` 停止；LaunchAgent 服务用上方 `launchctl bootout` 停止。再次出现 connection refused 时按 [故障排查](TROUBLESHOOTING.md) 检查监听与启动版本。不要把本地 API 端口暴露到公网。此前约 400K token 的压力测试未完成并在之后遇到过服务不可用；没有证据确认进程退出是 OOM，因此不要把 512K 上限写成已完成的长上下文能力测试。

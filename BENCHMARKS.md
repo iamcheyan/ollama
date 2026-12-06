@@ -21,6 +21,7 @@
 - Kapitsa：读取主权重约 21.64 GB，用时 9.16 秒，最终加载日志约 30.8 秒。关闭思考的短请求输出 13 tokens，预填充 198.4 ms。首次开启思考的请求用完 96 token 预算，正文为空。
 - Splash-M1：32K 冒烟请求输入 30、输出 4 tokens；之后提升到 512K，服务报告 524,288。恢复后中文请求输入 31、输出 19 tokens，HTTP 请求约 0.45 秒（含请求开销）。没有单独记录该次 decode 速度。
 - 512K 压测：重复填充文本中放入一个标记，请求实际输入 400,048 tokens，缓存命中 0。预填充数分钟仍未得到答案，温度状态由 nominal 变为 fair。测试中止后 8002 一度拒绝连接，随后重启服务并确认短请求可用。没有进程退出原因或 OOM 证据，也没有完整预填充、生成速度或回忆正确率。
+- 2026-12-06 故障恢复：Pi 报 `ECONNREFUSED 127.0.0.1:8002` 时，确认 Pi endpoint/model 配置正确但没有监听进程。官方 Splash 1.7.7 在 M1 Max（Apple GPU family 7）上启动失败；换成 M1/M2 兼容的 Splash-M1 1.7.7-m1，以本地 Q6 snapshot 和 RadixArk DFlash2 前台启动。`/health`、`/v1/models`（524,288 context）及一条短中文 API 请求均通过。未重复长上下文压力测试。可复现启动命令见 [部署步骤](DEPLOYMENT.md)，排查过程见 [故障记录](TROUBLESHOOTING.md)。
 
 ## 历史 Ollama 环境快照
 

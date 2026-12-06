@@ -64,9 +64,16 @@ Pi 历史记录里的 curl 外网请求遇到 DNS 解析失败；当时 en0 未�
 
 ## Splash-M1：Pi 报 ECONNREFUSED 8002
 
-Pi 的配置仍在，但当时没有进程在本机 8002 端口监听。上一次有记录的请求输入为 400,048 tokens，测试中止后服务不可用；日志没有提供退出原因。重启后 512K 配置的短中文请求通过。检查方法：
+**现象：** Pi 连续重试 `http://127.0.0.1:8002/v1` 后报 `ECONNREFUSED`。这表示本机 8002 当时没有监听服务；Pi 的 provider 地址和 Q6 模型 ID 配置本身正确。
+
+**这次查明的兼容性问题：** 本机是 M1 Max（Apple GPU family 7）。装在 Applications 下的官方 Splash 1.7.7 要求 M3/Apple GPU family 9 或更新硬件，启动时明确提示本机不兼容，因此不能用它恢复服务。之前能运行的是带 M1/M2 kernel 的 `paperniuk/splash` `1.7.6-m1`。恢复时改用同一分支的 `1.7.7-m1`，从本地 MLX Q6 模型目录加载 Qwen4-35B-A3B-6bit，并挂载已下载的 RadixArk DFlash2，绑定 `127.0.0.1:8002`，配置 512K 窗口。
+
+**恢复验证：** 服务日志出现 `Ready`；`GET /health` 返回 `status: ok`；`GET /v1/models` 显示 Q6 模型及 524,288 context；指定 `reasoning_effort=none` 的短聊天请求返回 `本地 Q6 服务恢复正常`。未重跑 400K 长上下文压力测试。此前测试中止后服务曾不可用，但现有日志不能证明退出由 OOM 导致，不能据此断言因果。
+
+**以后排查：**
 
     lsof -nP -iTCP:8002 -sTCP:LISTEN
-    curl -fsS http://127.0.0.1:8002/status
+    curl -fsS http://127.0.0.1:8002/health
+    curl -fsS http://127.0.0.1:8002/v1/models
 
-如果目录已改名，检查服务命令的模型目录，再按[部署说明](DEPLOYMENT.md)启动。启动日志出现 Ready 后再发请求。
+若无监听，检查启动的是 `1.7.7-m1` 而非官方 M3+ 版，然后按[部署说明](DEPLOYMENT.md)前台启动。只在看到 `Ready` 后使用 Pi。前台进程退出或终端关闭后，Pi 会再次收到 connection refused。模型文件和 DFlash2 已在本机缓存，不必重新下载。Pi 与服务当前都配置为 512K，但这只是上限，长输入仍可能因耗时或内存压力失败。

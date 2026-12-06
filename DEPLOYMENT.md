@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | oMLX | http://127.0.0.1:8000/v1 | Qwen4-35B-A3B-4bit | 32K，已验证文本与简单 Bash |
 | Kapitsa | http://127.0.0.1:8001/v1 | nace-ai/Qwen4-35B-A3B-MLX-4bit | 32K，API 文本已验证 |
-| Splash-M1 | http://127.0.0.1:8002/v1 | mlx-community/Qwen4-35B-A3B-6bit | 当前 Pi 试用为 32K；同机 Q4/Q6 首轮速度与五张图片结果见基准 |
+| Splash-M1 | http://127.0.0.1:8002/v1 | mlx-community/Qwen4-35B-A3B-6bit | 当前 Pi 配置为 512K；Q4/Q6 首轮速度与五张图片结果见基准 |
 | Ollama（历史） | http://127.0.0.1:11435/v1 | qwen4-35b-a3b-uncensored:latest | 32K，旧模型权重已清理 |
 
 ## 硬件与磁盘（Ollama 历史路线）
@@ -91,9 +91,22 @@ Kapitsa 用 Nace 专用权重，社区 MLX 权重直接加载曾报缺少张量�
 
     kapitsa serve --model nace-ai/Qwen4-35B-A3B-MLX-4bit --context 32768 --host 127.0.0.1 --port 8001 --private --slots 1
 
-Splash-M1 当前使用 Qwen4-35B-A3B MLX 6bit 与 RadixArk DFlash2。模型文件约 46.05 GB，磁盘空间不足时先清理或转存其他权重。当前服务设置 32K。
+Splash-M1 当前使用 Qwen4-35B-A3B MLX 6bit 与 RadixArk DFlash2。模型文件约 46.05 GB，磁盘空间不足时先清理或转存其他权重。Pi 的模型上限与服务均配置为 512K（524,288 tokens）；这只是窗口上限，不代表 512K 长输入已经稳定完成。本机 M1 Max 必须使用 Apple GPU family 7/8 兼容的 `1.7.7-m1` 构建。官方 Splash 1.7.7 需要 M3 或更新芯片，不能在 M1 Max 启动。
 
-    splash-m1 serve --model mlx-community/Qwen4-35B-A3B-6bit --host 127.0.0.1 --port 8002 --max-context 32768 --default-reasoning-effort none --max-cache-disk 0
-    pi --model splash-local/mlx-community/Qwen4-35B-A3B-6bit
+本机已验证的启动方式（模型和 DFlash2 已下载在下列目录；若本机路径不同，请替换路径）。以前台方式启动，保持这个终端进程运行：
 
-终端 Pi 的 Splash provider 使用 openai-completions、32768 上下文和 16384 最大输出。思考默认关闭；若更改上限，在 Cindy Pi 的模型配置也同步修改，必要时新开会话。目录改名后若已有运行器配置仍引用旧的 ~/ollama，重启前先将模型路径改成实际目录。
+    SPLASH=/Users/tetsuya/Applications/splash-1.7.7-m1-arm64-macos26
+    MODEL=/Users/tetsuya/.cache/huggingface/hub/models--mlx-community--Qwen4-35B-A3B-6bit/snapshots/019909c5435af1b764de1d342cfd710d1e90fbcb
+    DRAFT=/Users/tetsuya/.local/share/splash-m1/qwen4-dflash2
+    env PYTHONPATH="$SPLASH" HF_HUB_OFFLINE=1 TRANSFORMERS_VERBOSITY=error \
+      "$SPLASH/python/bin/python3" -u -P -m install.launcher serve \
+      --model mlx-community/Qwen4-35B-A3B-6bit --model-dir "$MODEL" \
+      --draft-model "$DRAFT" --host 127.0.0.1 --port 8002 \
+      --max-context 512K --max-cache-disk 0 --offline
+
+看到 `Ready · ... · context 512K · http://127.0.0.1:8002` 后，再在 Pi 中选择 `splash-local/mlx-community/Qwen4-35B-A3B-6bit`。Pi provider 使用 OpenAI 兼容 API `http://127.0.0.1:8002/v1`、`contextWindow=524288`、最大输出 16384、thinking off。检查服务：
+
+    curl -fsS http://127.0.0.1:8002/health
+    curl -fsS http://127.0.0.1:8002/v1/models
+
+停止服务时在运行它的终端按 `Ctrl+C`；再次出现 connection refused 时按 [故障排查](TROUBLESHOOTING.md) 检查监听与启动版本。不要把本地 API 端口暴露到公网。此前约 400K token 的压力测试未完成并在之后遇到过服务不可用；没有证据确认进程退出是 OOM，因此不要把 512K 上限写成已完成的长上下文能力测试。

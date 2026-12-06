@@ -20,7 +20,7 @@
 | oMLX 0.8.5 | mlx-community/Qwen4-35B-A3B-4bit | 16K/32K/64K | 各窗口三次平均 66.84–69.51 tok/s | 15,835 token 25.51s；32,255 token 55.86s；64,991 token 114.73s，均精确检索 | Pi 单次和连续两次 Bash 通过；图像未验证 |
 | Kapitsa 0.2.43 | nace-ai/Qwen4-35B-A3B-MLX-4bit | 32K | 无同口径速度样本 | 加载 21.64GB 权重，MTP 已加载；中文请求通过 | 中文请求通过；复杂工具链和图像未验证 |
 | Splash-M1 原社区 MLX 4bit | mlx-community/Qwen4-35B-A3B-4bit + DFlash2 | 曾配置 512K | 75.8 tok/s，输出 4 tokens | 400,048 token 请求未完成 | Pi 图片颜色识别通过，复杂工具链未测 |
-| Splash-M1 MLX Q6 初测 | mlx-community Qwen4 35B A3B 6-bit + DFlash2 | 32K | 53.53 tok/s，三次均值 | 未测 | 五张视觉样本返回结果；memory pressure warning |
+| Splash-M1 MLX Q6 初测 | mlx-community Qwen4 35B A3B 6-bit + DFlash2 | 初测 32K；当前配置 512K 上限 | 53.53 tok/s，三次均值（32K 初测） | 未测；400K 请求未完成 | 五张视觉样本返回结果；memory pressure warning |
 | Splash-M1 当前 XL | Unsloth UD-Q4_K_XL GGUF + DFlash2 | 32K | 50.8 tok/s，输出约 60 tokens | 未测 | 图片颜色和日文收据 OCR 通过，复杂工具链未测 |
 
 数字的测试提示、输出上限、缓存和量化格式不同，不能直接当作统一排行榜。oMLX 的长检索证据最完整，Splash-M1 的速度数字只是一条短请求冒烟结果。Kapitsa 的结果证明引擎和权重兼容，仍需要统一脚本测速度。
@@ -37,7 +37,7 @@ Splash-M1 能以 524288 token 上限启动，服务状态确认配置生效。40
 
 速度路线对比不能替代权重质量对比。Splash-M1 已切换到 Unsloth UD-Q4_K_XL，两版图片输入均已验证。Unsloth 的公开评测显示，混合精度 MLX 4bit 和 Dynamic GGUF 在 KLD、Top-1 一致率和困惑度上优于标准 MLX 4bit，但这些是外部质量数据，尚未在本机用同一组编码、OCR、工具调用任务复测。
 
-Pi 的 Splash 入口当前切到 MLX Q6 试用；UD-Q4_K_XL 与社区 MLX 4bit 的历史结果保留作对照。原社区 MLX 的早期短答只输出 4 tokens，与后来按固定提示重测的 61.35 tok/s 不可混用。完整数据见 [Qwen4 量化版本对比](QUANTIZATION.md)。
+Pi 的 Splash 入口当前切到 MLX Q6 试用，当前会话窗口配置为 512K；其 53.53 tok/s 仍是早期 32K 初测值，不代表 512K 长上下文速度。UD-Q4_K_XL 与社区 MLX 4bit 的历史结果保留作对照。原社区 MLX 的早期短答只输出 4 tokens，与后来按固定提示重测的 61.35 tok/s 不可混用。完整数据见 [Qwen4 量化版本对比](QUANTIZATION.md)。
 
 ## 参考
 

@@ -132,3 +132,30 @@ Ollama 单次响应字段 eval_count 是生成 token 数，eval_duration 单位�
     python3 benchmark-omlx-long-realistic.py --contexts 16384 32768 65536
 
 脚本从本机 `~/.omlx/local-test-api-key` 读取密钥，密钥不应复制进仓库。长上下文每轮需要约 2 分钟以上，期间避免同时跑另一个模型。详见 [部署说明](DEPLOYMENT.md) 和 [故障排查](TROUBLESHOOTING.md)。
+
+## Splash-M1 + Unsloth UD-Q4_K_XL 本机记录
+
+2026-12-06，Apple M1 Max 64GB。Splash-M1 1.7.6-m1，UD-Q4_K_XL GGUF，32K 上下文，DFlash2，INT8 KV。启动日志显示约 10.7GiB PLE 表留在 SSD，约 20.4GiB 路由专家驻留。
+
+| 请求 | 输入 | 输出 | 首 token | 输出速度 | 结果 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 短中文段落 | 40 tokens | 61 tokens | 约 198 ms | 50.8 tok/s | 完成 |
+| 彩色图片 | 98 tokens | 5 tokens | 约 331 ms | 45.4 tok/s | 左红右蓝正确 |
+| 日文收据 OCR | 1,528 tokens | 102 tokens | 约 3.65 s | 94.4 tok/s | 小计 ¥3,965、税 ¥317、合计 ¥4,282 正确 |
+
+收据预填充约 422 tok/s，DFlash2 草稿 143、接受 79 tokens。原社区 MLX 的 75.8 tok/s 冒烟结果只输出 4 tokens，不能直接与此处排名。早期 Pi 收据幻觉会话只传了图片路径文字，属于无效视觉对照。
+
+## 质量、速度和并发吞吐的区别
+
+本机实验把优化分成四类：
+
+| 方向 | 代表做法 | 主要指标 |
+| --- | --- | --- |
+| 权重质量 | 4-bit、6-bit、混合精度、Dynamic GGUF | KLD、Top-1 一致率、困惑度、代码正确率、工具成功率、OCR 正确率 |
+| 单请求效率 | Splash、Metal kernel、内存布局、KV cache | 首 token 延迟、prefill tok/s、decode tok/s |
+| 投机解码 | MTP、RadixArk DFlash2 | 草稿 token 数、接受 token 数、每轮接受率、单请求 decode tok/s |
+| 并发吞吐 | 1、2、4 路请求同时运行 | 总 tok/s、每请求 tok/s、平均延迟、内存和温度 |
+
+6-bit 主要改变权重质量和占用，不能保证更快。Splash 和 DFlash2 主要改变推理效率，DFlash2 让草稿模型先猜多个 token，由主模型并行验证。多个请求同时运行时，总吞吐可能增加，但每个请求通常会分到更少的带宽和 KV cache，因此单请求速度与并发总吞吐必须分开记录。
+
+文章中 M5 Pro 64GB 的 43.2 到 89.5 tok/s 是特定设备、6-bit 权重、Splash 和 DFlash2 组合的结果。它不能直接作为本机 M1 Max 的预期值。本机当前 UD-Q4_K_XL 的图片和 OCR 结果已经记录，6-bit 与并发测试仍待按同一提示和同一输出上限补测。

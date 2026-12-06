@@ -9,11 +9,11 @@
 | 起点 | Ollama + AtomicChat IQ2_XS | 32K 配置三次短答平均 46.39 tok/s，19,892 token 检索通过。旧权重已从本机清理。 |
 | 日常基线 | oMLX + 社区 MLX 4bit | 短输出平均 66.84–69.51 tok/s，最长完成 64,991 token 的标记检索，Pi 两步 Bash 已验证。 |
 | 运行器实验 | Kapitsa + Nace MLX 4bit | 32K 启动，MTP 已加载，中文文本请求通过。 |
-| 长窗口实验 | Splash-M1 + 社区 MLX 4bit | Pi 与服务配置到 512K，短文本通过。400,048 token 请求未完成。 |
+| 质量优先实验 | Splash-M1 + Unsloth UD-Q4_K_XL | 当前 Pi 选用 32K，图片和收据 OCR 通过。 |
 
 ## 怎么选
 
-日常 Pi 编程先用 **oMLX 32K**，它有已完成的长文本检索和工具调用证据。需要更长材料时，oMLX 64K 已通过约 65K 的检索，但冷预填充约 115 秒。**Splash-M1** 适合试交互速度和更大窗口，**Kapitsa** 适合试 Nace 权重和 MTP。各路线的提示、量化和输出长度不同，暂时无法排出统一速度或质量冠军。
+当前 Pi 的 Splash-M1 路线选用 **Unsloth UD-Q4_K_XL，32K**。图片和日文收据 OCR 已通过。oMLX 32K 是历史长文本与工具调用基线。各路线尚未完成同口径质量与速度 A/B。
 
 - [全路线对比、之前与现在](COMPARISON.md)
 - [基准对比、历史结果和测试方法](BENCHMARKS.md)

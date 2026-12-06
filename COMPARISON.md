@@ -18,7 +18,8 @@
 | Ollama（历史） | AtomicChat AD-IQ2_XS GGUF | 16K/32K/64K | 46.39 tok/s，32K 三次平均 | 19,892 token 检索成功；32K prefill 52.48s | Pi Bash 通过；图像未验证 |
 | oMLX 0.8.5 | mlx-community/Qwen4-35B-A3B-4bit | 16K/32K/64K | 各窗口三次平均 66.84–69.51 tok/s | 15,835 token 25.51s；32,255 token 55.86s；64,991 token 114.73s，均精确检索 | Pi 单次和连续两次 Bash 通过；图像未验证 |
 | Kapitsa 0.2.43 | nace-ai/Qwen4-35B-A3B-MLX-4bit | 32K | 无同口径速度样本 | 加载 21.64GB 权重，MTP 已加载；中文请求通过 | 中文请求通过；复杂工具链和图像未验证 |
-| Splash-M1 1.7.6-m1 | mlx-community/Qwen4-35B-A3B-4bit + DFlash2 | 512K 已配置 | 75.8 tok/s，一次短请求，输出 4 tokens | 400,048 token 请求未完成，温度从 nominal 变为 fair，服务随后退出 | Pi 接入和中文请求通过；复杂工具链和图像未验证 |
+| Splash-M1 原社区 MLX 4bit | mlx-community/Qwen4-35B-A3B-4bit + DFlash2 | 曾配置 512K | 75.8 tok/s，输出 4 tokens | 400,048 token 请求未完成 | Pi 图片颜色识别通过，复杂工具链未测 |
+| Splash-M1 当前 XL | Unsloth UD-Q4_K_XL GGUF + DFlash2 | 32K | 50.8 tok/s，输出约 60 tokens | 未测 | 图片颜色和日文收据 OCR 通过，复杂工具链未测 |
 
 数字的测试提示、输出上限、缓存和量化格式不同，不能直接当作统一排行榜。oMLX 的长检索证据最完整，Splash-M1 的速度数字只是一条短请求冒烟结果。Kapitsa 的结果证明引擎和权重兼容，仍需要统一脚本测速度。
 
@@ -32,9 +33,9 @@ Splash-M1 能以 524288 token 上限启动，服务状态确认配置生效。40
 
 ## 量化质量也要单独比较
 
-速度路线对比不能替代权重质量对比。当前 Splash-M1 使用 `mlx-community/Qwen4-35B-A3B-4bit`，图片识别已通过 Pi 端到端验证。Unsloth 的公开评测显示，混合精度 MLX 4bit 和 Dynamic GGUF 在 KLD、Top-1 一致率和困惑度上优于标准 MLX 4bit，但这些是外部质量数据，尚未在本机用同一组编码、OCR、工具调用任务复测。
+速度路线对比不能替代权重质量对比。Splash-M1 已切换到 Unsloth UD-Q4_K_XL，两版图片输入均已验证。Unsloth 的公开评测显示，混合精度 MLX 4bit 和 Dynamic GGUF 在 KLD、Top-1 一致率和困惑度上优于标准 MLX 4bit，但这些是外部质量数据，尚未在本机用同一组编码、OCR、工具调用任务复测。
 
-下一轮优先比较 `UD-Q4_K_M GGUF` 与当前 MLX 版本，再决定日常路线。完整数据见 [Qwen4 量化版本对比](QUANTIZATION.md)。
+当前使用 UD-Q4_K_XL GGUF。原社区 MLX 的短答只输出 4 tokens，当前 XL 的短答输出约 60 tokens，两项速度不能直接排名。完整数据见 [Qwen4 量化版本对比](QUANTIZATION.md)。
 
 ## 参考
 
@@ -44,3 +45,9 @@ Splash-M1 能以 524288 token 上限启动，服务状态确认配置生效。40
 - [故障排查](TROUBLESHOOTING.md)
 - [Kapitsa](https://github.com/nace-ai/kapitsa)
 - [Splash-M1 1.7.6-m1](https://github.com/paperniuk/splash/releases/tag/1.7.6-m1)
+
+## 优化指标怎么分
+
+后续测试会把模型质量和运行效率分开记录。6-bit、混合精度和 Dynamic GGUF 主要比较质量损失与内存占用。Splash、Metal kernel、MTP 和 DFlash2 主要比较首 token、prefill、单请求 decode 和并发吞吐。更大的上下文主要改变可容纳历史和缓存成本，不能直接等同于更强的模型能力。
+
+同时跑多个任务时，要看并发总吞吐和每个任务的延迟。单请求 90 tok/s 不代表四个任务各自仍有 90 tok/s。并发测试需要固定 1、2、4 路请求，分别记录总 tok/s、单请求 tok/s、首 token 延迟、内存和工具调用成功率。

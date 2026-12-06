@@ -81,6 +81,10 @@ benchmark.py 通过 Python 标准库访问本地 Ollama，不上传 prompt：
 
 本机首次以 memory guard `safe` 加载失败（HTTP 507：31.44 GB 模型估算超过 16.07 GB ceiling）；改为 `balanced` 后可正常加载。机器负载和可用统一内存会影响是否适用，64 GB 的结果不能外推到 16 GB Mac。当前模型卡未包含 MTP 头，图像能力在 Pi 中也尚未验证。
 
+## 量化版本选择
+
+如果要保持图片识别，优先测试支持视觉输入的 Unsloth Dynamic GGUF。Unsloth MLX 4bit 适合文本和代码质量对比，模型卡标为纯文本。当前 Splash-M1 继续使用社区 MLX 4bit 作为视觉和速度基线。具体版本和外部评测见 [量化质量对比](QUANTIZATION.md)。
+
 ## Kapitsa 与 Splash-M1
 
 Kapitsa 用 Nace 专用权重，社区 MLX 权重直接加载曾报缺少张量。启动示例：

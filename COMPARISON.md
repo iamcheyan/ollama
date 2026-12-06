@@ -30,6 +30,12 @@
 
 Splash-M1 能以 524288 token 上限启动，服务状态确认配置生效。400K 输入测试没有拿到完整答案，也没有完整 prefill 或回忆正确率，测试期间温度变为 fair，随后 8002 端口曾拒绝连接。这个结果应记录为长测边界，不能当作 512K 已稳定通过。
 
+## 量化质量也要单独比较
+
+速度路线对比不能替代权重质量对比。当前 Splash-M1 使用 `mlx-community/Qwen4-35B-A3B-4bit`，图片识别已通过 Pi 端到端验证。Unsloth 的公开评测显示，混合精度 MLX 4bit 和 Dynamic GGUF 在 KLD、Top-1 一致率和困惑度上优于标准 MLX 4bit，但这些是外部质量数据，尚未在本机用同一组编码、OCR、工具调用任务复测。
+
+下一轮优先比较 `UD-Q4_K_M GGUF` 与当前 MLX 版本，再决定日常路线。完整数据见 [Qwen4 量化版本对比](QUANTIZATION.md)。
+
 ## 参考
 
 - [基准测试与原始方法](BENCHMARKS.md)

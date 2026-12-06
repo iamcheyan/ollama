@@ -18,6 +18,7 @@
 - [全路线对比、之前与现在](COMPARISON.md)
 - [基准对比、历史结果和测试方法](BENCHMARKS.md)
 - [模型与量化版本](MODEL.md)
+- [量化质量对比](QUANTIZATION.md)
 - [启动与 Pi 配置](DEPLOYMENT.md)
 - [故障与恢复记录](TROUBLESHOOTING.md)
 

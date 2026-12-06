@@ -14,6 +14,7 @@ PAGES = {
     'COMPARISON.md': ('comparison', '路线怎么选'),
     'BENCHMARKS.md': ('benchmarks', '指标与历史记录'),
     'MODEL.md': ('model', '模型与权重'),
+    'QUANTIZATION.md': ('quantization', '量化质量'),
     'DEPLOYMENT.md': ('deployment', '部署与 Pi'),
     'TROUBLESHOOTING.md': ('troubleshooting', '故障排查'),
 }

@@ -7,7 +7,7 @@
 | 目标 | 当前选择 | 已知依据 |
 | --- | --- | --- |
 | 日常 Pi 编程 | oMLX + Qwen4 MLX 4bit，32K | 已完成 16K/32K/64K 日志检索，Pi 单次和连续两次 Bash 冒烟通过 |
-| 交互速度实验 | Splash-M1 + Qwen4 MLX 4bit | 本机短请求一次约 75.8 tok/s，512K 配置已启动；400K 长测未完成 |
+| 质量优先试用 | Splash-M1 + Unsloth UD-Q4_K_XL | 当前 32K，文本、图片和收据 OCR 请求通过 |
 | Nace 权重实验 | Kapitsa + Nace Qwen4 MLX 4bit | 32K 加载、MTP 和中文请求通过，尚无同口径速度样本 |
 | 历史兼容基线 | Ollama + AtomicChat IQ2_XS GGUF | 32K 三次短回答均值 46.39 tok/s，19,892 token 检索通过 |
 

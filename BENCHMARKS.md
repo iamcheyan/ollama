@@ -1,5 +1,9 @@
 # 上下文与速度基准记录
 
+## 2026-12-08–09：MTP 更新与 Q6 优化调查
+
+当前 MLX Q6 使用 DFlash2，llama.cpp 的新版 MTP 参数不能直接套用。实测 PLE 1GiB 与 Splash-M1 1.7.7-m1.1 后，前期代码短答小幅加快，后期两版引擎都明显变慢；原因尚未隔离。最终恢复 1.7.7-m1 + PLE auto，单次恢复检查 Python / TypeScript / 中文为 97.49 / 99.35 / 64.63 tok/s。保留原配置，不宣称优化已成功。固定提示、各组结果和原始 JSONL 见 [完整实验报告](https://github.com/iamcheyan/ollama/tree/main/experiments/2026-12-08-splash-q6)。
+
 **测试日期：2026-12-06。** 本机结果来自一台 Apple M1 Max、64 GB 统一内存 Mac；旧版 Ollama 记录使用 AtomicChat AD-IQ2_XS GGUF。数据是小样本实测，不是对其他机器的承诺。
 
 ## 四种运行路线

@@ -6,7 +6,7 @@
 
 - 日常服务：Splash-M1 + Qwen4-35B-A3B 6-bit + DFlash2，端口 8002。
 - 独立试用：oMLX 原生 MLX，端口 8003。
-- 新增候选：Muse Glimmer 1.5 INT4，端口 8004；Apple Silicon 变体当前为文本版。
+- 新增候选：Muse Glimmer 1.5 INT4，端口 8004；Apple Silicon 图文版已验证图片输入。
 - [一键切换 Splash-M1 与 Muse](switch-local-model.sh)：启动一个引擎时先关闭另一个；不改 Pi/Agent 默认配置。
 
 ## 站点目录

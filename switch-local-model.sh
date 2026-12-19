@@ -13,6 +13,7 @@ MUSE_LABEL="com.iamcheyan.muse-glimmer-1-5"
 MUSE_PLIST="${HOME}/Library/LaunchAgents/${MUSE_LABEL}.plist"
 MUSE_HOME="${MUSE_HOME:-${HOME}/Applications/muse-glimmer-1.5}"
 MUSE_BIN="${MUSE_HOME}/venv/bin/muse-inference"
+MUSE_VISION_MODEL="${HOME}/.cache/huggingface/hub/models--meta-models--Muse-Glimmer-1.5-30B-ExecuTorch/snapshots/e290bb1556dce9ffc4d90b19ee819ea3b5ad89f9/metal-int4-text-vision/model.pte"
 LOG_DIR="${HOME}/Library/Logs"
 
 usage() {
@@ -91,6 +92,7 @@ make_muse_plist() {
   <array>
     <string>${MUSE_BIN}</string>
     <string>serve</string>
+    <string>--model</string><string>${MUSE_VISION_MODEL}</string>
     <string>--host</string><string>127.0.0.1</string>
     <string>--port</string><string>8004</string>
     <string>--context</string><string>131072</string>

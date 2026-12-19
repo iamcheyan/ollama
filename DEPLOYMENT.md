@@ -20,16 +20,20 @@ bash switch-local-model.sh splash
 ```bash
 pi --provider muse-local --model glimmer_1_5
 bash ~/development/ollama/hoshi-muse.sh
+
+# 指定图片直接启动（Pi 或 Hoshi）
+pi --provider muse-local --model glimmer_1_5 @图片路径 "描述这张图"
+bash ~/development/ollama/hoshi-muse.sh @图片路径 "描述这张图"
 ```
 
-Pi 的模型选择器也可选择 `muse-local/glimmer_1_5`。Hoshi 启动脚本将参数直接转交给 Hoshi；两个入口均不改变 Agent 默认模型。Muse 当前为文本模型。
+Pi 的模型选择器也可选择 `muse-local/glimmer_1_5`。Hoshi 启动脚本将参数直接转交给 Hoshi；两个入口均不改变 Agent 默认模型。Muse 当前为图文模型；Hoshi 启动脚本启用 thinking，以满足 Muse 对推理档位的要求。
 
 - Splash-M1：`http://127.0.0.1:8002/v1`，模型 ID `mlx-community/Qwen4-35B-A3B-6bit`。
 - Muse Glimmer 1.5：`http://127.0.0.1:8004/v1`，模型 ID `glimmer_1_5`。
 - 脚本用 launchd 临时停止/启动服务，不修改 Splash plist、权重或 Pi/Agent 默认配置。客户端需使用所选引擎对应的 base URL 和 model ID。
 - 首次启动 Muse 会创建独立的 `com.iamcheyan.muse-glimmer-1-5` LaunchAgent，日志写入 `~/Library/Logs/muse-glimmer-1-5.*.log`。
 - 只要另一端口仍有服务响应，脚本就会中止，不启动第二个模型。
-- Muse 这份 Apple Silicon 检查点是 text-only；图片输入 N/A。
+- Muse 的 Apple Silicon 图文版权重已启用，支持图片输入。
 
 直接在本机安装目录运行时：
 

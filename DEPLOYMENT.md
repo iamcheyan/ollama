@@ -1,5 +1,33 @@
 # Mac 部署与 Pi 配置
 
+## 一键切换 Splash-M1 与 Muse Glimmer 1.5
+
+仓库根目录的 [switch-local-model.sh](switch-local-model.sh) 互斥切换两个本机推理服务：先关闭另一个服务，再启动所选服务，并等待 API 就绪。
+
+```bash
+bash switch-local-model.sh status
+bash switch-local-model.sh muse
+bash switch-local-model.sh splash
+```
+
+- Splash-M1：`http://127.0.0.1:8002/v1`，模型 ID `mlx-community/Qwen4-35B-A3B-6bit`。
+- Muse Glimmer 1.5：`http://127.0.0.1:8004/v1`，模型 ID `glimmer_1_5`。
+- 脚本用 launchd 临时停止/启动服务，不修改 Splash plist、权重或 Pi/Agent 默认配置。客户端需使用所选引擎对应的 base URL 和 model ID。
+- 首次启动 Muse 会创建独立的 `com.iamcheyan.muse-glimmer-1-5` LaunchAgent，日志写入 `~/Library/Logs/muse-glimmer-1-5.*.log`。
+- 只要另一端口仍有服务响应，脚本就会中止，不启动第二个模型。
+- Muse 这份 Apple Silicon 检查点是 text-only；图片输入 N/A。
+
+直接在本机安装目录运行时：
+
+```bash
+bash ~/Applications/muse-glimmer-1.5/switch-local-model.sh muse
+bash ~/Applications/muse-glimmer-1.5/switch-local-model.sh splash
+```
+
+---
+
+# Mac 部署与 Pi 配置
+
 ## 运行路线速查
 
 | 引擎 | Pi Base URL | 模型 ID | 本机配置 |

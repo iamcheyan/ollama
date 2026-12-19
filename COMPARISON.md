@@ -10,14 +10,14 @@
 | oMLX 原生 MLX，无 spec | 同一 Qwen4 6-bit，独立端口 8003 | 热态单路 48.4 tok/s；相对本次 Splash 慢 23.1% | 可独立运行；8K 预填充遇到内存节流，长上下文未完成 |
 | oMLX 原生 MLX + DFlash2 | 同一 Qwen4 6-bit | 热态单路 44.2 tok/s；四路总吞吐 19.8 tok/s | 单路没有提速；并发差异在样本波动内 |
 | oMLX 历史 4-bit | Qwen4 社区 MLX 4-bit | 2026-12-06 多窗口短答均值约 66.8–69.5 tok/s | 权重精度与本次 Q6 对照不同，不能直接比较 |
-| Muse Glimmer 1.5 | 官方 Apple Silicon INT4 文本版、DFlash-2 | 已下载，尚未做本机推理测试 | 编码/代理候选；性能和回答质量须本机验证 |
+| Muse Glimmer 1.5 | 官方 Apple Silicon INT4 图文版、DFlash-2 | 文本流式生成估算 9.75 tok/s（3 次均值）；五张图片已测 | 编码/代理候选；见基准报告的口径和限制 |
 
 ## 结论
 
 - 在 2026-12-14 的同模型热态单路测试里，Splash-M1 快于 oMLX。
 - 本机该轮没有超过 100 tok/s；Splash 均值 63.0 tok/s。
 - oMLX 开启 DFlash2 后单路比关闭时低约 8.8%；四路总吞吐只高约 2.5%，不足以证明稳定收益。
-- Muse Glimmer 1.5 的官方编码与代理基准不是 M1 Max 实测。当前 Mac 下载项是文本版，图片/视频能力尚不能用这份权重验证。
+- Muse Glimmer 1.5 的官方编码与代理基准不是 M1 Max 实测。当前 Mac 图文版已测五张图片；视频输入尚未验证。
 - 日常 Coding Agent 暂以 Splash-M1 为本机已测基线；是否换成 Glimmer，等待同提示、同输出长度的本机质量与速度对比。
 
 ## 详细记录

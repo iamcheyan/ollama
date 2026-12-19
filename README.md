@@ -19,7 +19,7 @@
 
 ## 当前结论
 
-2026-12-14 的 M1 Max 同模型对照中，Splash-M1 Qwen4 Q6 热态单路为 63.0 tok/s；oMLX 原生 MLX 无推测解码为 48.4 tok/s，开启 DFlash2 为 44.2 tok/s。Muse Glimmer 1.5 已下载并配置，但尚无本机推理速度或质量测试，因此没有纳入本机速度排名。
+2026-12-14 的 M1 Max 同模型对照中，Splash-M1 Qwen4 Q6 热态单路为 63.0 tok/s；oMLX 原生 MLX 无推测解码为 48.4 tok/s，开启 DFlash2 为 44.2 tok/s。2026-12-19 的另一组文本与识图测试中，Qwen4 / Muse 的文本流式生成估算分别为 43.50 / 9.75 tok/s；模型、量化和推理设置不同，详见 [本机对比报告](BENCHMARKS.md)。
 
 ## 数据边界
 

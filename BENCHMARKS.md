@@ -201,3 +201,76 @@ Apple M1 Max 64GB，Splash-M1 1.7.6-m1、RadixArk DFlash2 自动启用、32K、r
 | `mlx-community/Qwen4-35B-A3B-6bit` | 57.39 / 43.82 / 59.38 | **53.53** | 477 / 148 | warning，nominal，峰值约 31.8 GB |
 
 这组 Q6 初测比 Q4 慢约 12.7%。它证明模型可以在当前 64GB Mac 上启动并完成短请求，但 memory pressure 为 warning；还需观察更长会话与实际 Agent 工作负载。该对照只比较同系列 MLX 量化，不等同于 Q4_K_XL GGUF 与 Q6 的格式对比，也不能据此比较质量高低。五张图片的 Q6 结果和逐项速度保存在本机 `vision-benchmark/results/q6-mlx-splashm1-1.7.6/`。
+
+
+---
+
+## 新增完整报告：oMLX 与 Splash-M1（2026-12-14）
+
+以下为 M1 Max 上 Qwen4-35B-A3B 6-bit 的独立 A/B 记录。主要结论：Splash 热态单路 63.0 tok/s；oMLX 无 spec 为 48.4，DFlash2 为 44.2。长上下文中 Splash 完成到 64K，oMLX 8K 已触发内存节流；视觉和真实 Coding Agent 质量未测。
+
+## oMLX 与 Splash-M1 本机对比记录
+
+测试日期：2026-12-14；设备：MacBook Pro M1 Max，64 GB；所有实测均在本机完成。
+
+### 部署与版本
+
+- Splash-M1 保持原样：`1.7.7-m1`，独立 Python 3.13.15，端口 `8002`。目标文件是 `mlx-community/Qwen4-35B-A3B-6bit`（config 标注 affine/group 64、6-bit）；运行时加载日志显示权重按文件原精度、KV 为 int8、cached state 为 int8、activation 为 bf16。启动参数 `--max-context 512K`，默认 reasoning effort 为 `none`，`--max-cache-disk 0`。启动参数包含 `--draft-model .../qwen4-dflash2`，即现有配置已启用 DFlash2；因此额外的 Splash 开启推测解码配置 D 不适用。
+- oMLX 使用独立目录 `~/Applications/omlx-native`、虚拟环境 `venv`、数据和 SSD cache 目录 `data`、端口 `8003`。安装版本元数据为 `0.8.6rc2`，源码固定在官方 main commit `d1fe085c990079a069573c0ea1e92b5176420a3a`。MLX `0.32.5`、mlx-lm `0.32.3.dev8`、mlx-vlm `0.8.1`。
+- 官方 PR [#6203](https://github.com/jundot/omlx/pull/6203) 已于 2026-12-14 合并，merge commit `f6f8c5190d9ea068859af44e953794bfe49883f2`。官方最新 Release `v0.8.6rc2` 落后该 merge commit 4 个提交，不包含 PR；因此安装的是包含 PR 的 main 固定提交。PR 的 68–80% 指 8 请求批次的 sampled draft verification 计算耗时下降，不是端到端生成速度提升。
+- 官方 DFlash 指南支持 `qwen4_moe` VLM，并推荐 `incoai/Qwen4-35B-A3B-DFlash2`。本机复用 Splash 已有的 `RadixArk/Qwen4-35B-A3B-Dflash2` checkpoint（约 754 MB），oMLX 日志将其识别为 DFlash2 并成功加载，草稿在加载时量化为 4-bit，block size 4。它与指南推荐的 Incoai 长上下文微调 checkpoint 不是同一个权重，结果应视为“RadixArk draft + oMLX”。
+- oMLX 目标模型通过符号链接指向同一 Hugging Face 本地 snapshot，没有重复下载主权重；量化为 6-bit。两个引擎都运行原生本地后端，未将 Splash 作为 oMLX 外部后端。
+
+### 性能结果
+
+输入由目标模型 tokenizer 构造；温度 0、top-k 20、关闭 thinking。单路主性能请求生成 256 tokens；四路并发每路生成 128 tokens。prefill、decode 和 TTFT 优先使用服务端 usage 计数；内存峰值使用 macOS `footprint`，Swap 使用 `vm.swapusage`。oMLX 的首轮含模型加载时间，热态均值另外计算。历史 Splash 75.8 tok/s 是用户提供的旧数值，不当作本次基线。
+
+| 配置 / 本机实测 | Decode tok/s | TTFT | Prefill tok/s | 相对 Splash 本次热态 decode | 备注 |
+|---|---:|---:|---:|---:|---|
+| A Splash 原配置，1K，热态 3 轮 | 63.0 | 1.57 s | 约 703（首轮估算，缓存会扰动） | 基线 | DFlash2 已开启；三轮分别 65.6、59.3、64.1 |
+| B oMLX 原生 MLX，无 spec，1K，热态 3 轮 | 48.4 | 2.88 s | 368（均值） | -23.1% | 三轮 51.3、47.1、46.9 |
+| C oMLX 原生 MLX + DFlash2，1K，热态 2 轮 | 44.2 | 3.31 s | 316（均值） | -29.8% | 热态 44.7、43.7；含首次加载的冷轮为 31.2 tok/s、TTFT 9.72 s |
+| B，无 spec，四路并发 3 轮 | 19.3 tok/s 总吞吐 | — | — | — | 三轮总吞吐 21.84、18.78、17.30 tok/s |
+| C，DFlash2，四路并发 3 轮 | 19.8 tok/s 总吞吐 | — | — | +2.5% vs B | 三轮 20.29、19.69、19.39；样本差异小，不能证明 PR 带来端到端提升 |
+
+Splash 长上下文单路结果（每个长度三轮，除 64K 外）：
+
+| 上下文 | Prefill tok/s | TTFT | Decode tok/s | 说明 |
+|---:|---:|---:|---:|---|
+| 1K | 703* | 1.57 s | 63.0 | `*` 由 prompt tokens / TTFT 估算，后两轮复用 prompt state，不能视为纯冷 prefill |
+| 8K | 648 | 12.8 s | 52.8 | 3 轮 |
+| 16K | 571 | 28.6 s | 49.8 | 3 轮 |
+| 32K | 552 | 59.5 s | 47.2 | 3 轮 |
+| 64K | 445 | 147 s | 40.7 | 只完成 1 轮；本机当时 Swap 6.1 GB、剩余约 1.1 GB，因此停止长测 |
+| 128K | N/A | N/A | N/A | 未运行：64K 已耗时约 154 秒且系统 Swap 余量仅约 1 GB |
+
+oMLX 单路 1K 的服务端 prefill/decode 来自模型 usage。oMLX 8K 首轮探索触发自适应内存节流：目标预留不足后 prefill chunk 从 2048 降到 32，服务端明确警告 prompt prefill 会显著变慢；该次请求被中止，不纳入数据。16K–128K 因此 N/A。模型加载后 macOS footprint 峰值约 29 GB（含 DFlash 时仍约 29 GB）；Splash Metal 进程 footprint 采样约 33 GB，采样峰值 35 GB。Swap 全程约 6.1 GB，测试未导致服务崩溃；系统开机已有较高 Swap 使用量。
+
+oMLX DFlash 日志观察到的草稿接受率：单路约 71.5%、66.5%；并发样本约 50%–74%。这些是日志可见样本，不代表所有请求的稳态总体接受率。Splash 日志给出约 3–6 token/cycle，但未记录可直接比较的 DFlash 接受率。
+
+缓存复用：oMLX DFlash 固定 1K 前缀的多轮测试，首轮 0 cached tokens，后两轮分别命中 1042/1074 tokens，TTFT 约 0.45/0.16 秒。Splash 的既有日志有 38K–45K 多轮上下文复用记录（例如 38,489 token 输入复用 38,208 token；45,223 输入复用 45,184 token）。由于两引擎缓存配置、请求历史和 SSD cache 策略不同，这不能构成严格缓存命中率胜负结论。
+
+### 输出质量与功能覆盖
+
+已完成的自动检查仅覆盖相同合成运维规则问答：Splash 与 oMLX 三种配置都能复述“追加式日志、30 秒租约续期、重试保留幂等 key、记录耗时/重试/cache 状态”；oMLX 与 DFlash 输出内容未见明显事实冲突。该测试不是代码任务，不能据此声称 coding 质量等价。
+
+代码生成正确率、bug 修复、真实 Coding Agent tool calling、128K 信息召回和图片 OCR/理解：本次 N/A。模型接口报告 vision 支持，但没有使用固定图像基准，也没有执行隔离工作树测试套件或真实 Agent tool loop。长上下文 64K 以上覆盖受本机资源压力限制。DFlash 输出质量未发现明显偏差，但本次样本量不足以评估长尾风险。
+
+### 结论
+
+1. 在当前 M1 Max、该模型和 oMLX 现有 PLE SSD offload 配置下，oMLX 单路没有比 Splash 快：无 spec 热态约慢 23%，DFlash 热态约慢 30%。oMLX 日志提示模型 48.3GB 常驻估算超出内存预算，将 PLE 强制放 SSD，并预估 decode 约慢 2.5 倍；这是本机实测差异的重要原因。
+2. 本机未测得单路突破 100 tok/s；Splash 热态均值约 63 tok/s，oMLX 无 spec 约 48 tok/s，DFlash 约 44 tok/s。
+3. DFlash 单路热态比 oMLX 无 spec 低约 8.8%；四路并发只高约 2.5%，落在测试波动内。PR 的验证核加速没有转化为本次可证明的端到端收益。
+4. oMLX 短前缀缓存复用清楚可见；Splash 已有更长上下文的复用日志。缺少同一前缀、同一 cache 清空状态的对照，无法判定哪一个总体更好。oMLX 8K 预填充已触发内存节流，长上下文优势本次未能验证。
+5. 当前小型问答没有明显质量下降；代码、tool call 和视觉质量仍未比较。模型与量化一致，但上下文调度、缓存、采样 API 和 DFlash draft checkpoint 并非完全相同。
+6. 对日常 Coding Agent，按本次速度、TTFT 和已验证的 Splash 长上下文表现，Splash-M1 暂时更适合作主后端。oMLX 的 DFlash2 批处理和 SSD prefix cache 值得在降低 PLE 内存占用或用更短 context 限制后继续复测。
+
+### 环境恢复与文件
+
+测试期间未修改 Splash plist 或 Agent 默认模型。测试结束后 Splash LaunchAgent 已按原 plist 恢复；oMLX 服务已停止释放内存，保留独立虚拟环境、权重链接、DFlash 配置和端口 8003 的启动脚本。
+
+- 原始请求数据：`benchmark-results.jsonl`
+- 请求脚本：`benchmark_runner.py`
+- oMLX 独立启动脚本：`~/Applications/omlx-native/start-omlx.sh`
+- Splash 启动方式：`launchctl kickstart gui/$(id -u)/com.iamcheyan.splash-qwen4-q6` 或原 plist `bootstrap`
+

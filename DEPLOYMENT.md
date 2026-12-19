@@ -2,13 +2,16 @@
 
 ## 一键切换 Splash-M1 与 Muse Glimmer 1.5
 
-仓库根目录的 [switch-local-model.sh](switch-local-model.sh) 互斥切换两个本机推理服务：先关闭另一个服务，再启动所选服务，并等待 API 就绪。
+仓库根目录的 [switch-local-model.sh](switch-local-model.sh) 默认先列出可用模型并让你选择。确认选择后，它会先关闭另一个服务，再启动所选服务，并等待 API 就绪。
 
 ```bash
+bash switch-local-model.sh
 bash switch-local-model.sh status
 bash switch-local-model.sh muse
 bash switch-local-model.sh splash
 ```
+
+菜单选项：Qwen4-35B-A3B（Splash-M1，8002）或 Muse Glimmer 1.5（DFlash-2，8004）；也可以选退出。`muse`/`splash` 参数用于不显示菜单时直接切换。
 
 - Splash-M1：`http://127.0.0.1:8002/v1`，模型 ID `mlx-community/Qwen4-35B-A3B-6bit`。
 - Muse Glimmer 1.5：`http://127.0.0.1:8004/v1`，模型 ID `glimmer_1_5`。

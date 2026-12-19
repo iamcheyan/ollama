@@ -4,7 +4,7 @@ set -euo pipefail
 # Switches between the existing Splash-M1/Qwen4 service and the isolated
 # Muse Glimmer 1.5 service. It never edits an Agent's provider/default model.
 
-ACTION="${1:-status}"
+ACTION="${1:-menu}"
 UID_NUM="$(id -u)"
 DOMAIN="gui/${UID_NUM}"
 SPLASH_LABEL="com.iamcheyan.splash-qwen4-q6"
@@ -17,8 +17,9 @@ LOG_DIR="${HOME}/Library/Logs"
 
 usage() {
   cat <<'EOF'
-Usage: switch-local-model.sh {splash|muse|status}
+Usage: switch-local-model.sh [splash|muse|status]
 
+  (no argument) Show available models and prompt for a choice.
   splash  Stop Muse Glimmer, then start Splash-M1/Qwen4 on port 8002.
   muse    Stop Splash-M1, then start Muse Glimmer 1.5 on port 8004.
   status  Show which local endpoints are responding.
@@ -145,22 +146,52 @@ show_status() {
   fi
 }
 
+choose_model() {
+  local choice
+  echo "可用模型："
+  if [[ -f "$SPLASH_PLIST" ]]; then
+    printf '  1) Qwen4-35B-A3B · Splash-M1 · port 8002%s\n' \
+      "$(endpoint_ready 8002 && printf ' [运行中]' || true)"
+  else
+    printf '  1) Qwen4-35B-A3B · Splash-M1 · port 8002 [未找到 LaunchAgent]\n'
+  fi
+  if [[ -x "$MUSE_BIN" ]]; then
+    printf '  2) Muse Glimmer 1.5 · DFlash-2 · port 8004%s\n' \
+      "$(endpoint_ready 8004 && printf ' [运行中]' || true)"
+  else
+    printf '  2) Muse Glimmer 1.5 · DFlash-2 · port 8004 [未安装]\n'
+  fi
+  printf '  3) 退出\n\n选择模型 [1-3]: '
+  read -r choice
+  case "$choice" in
+    1) ACTION="splash" ;;
+    2) ACTION="muse" ;;
+    3) exit 0 ;;
+    *) echo "无效选项。" >&2; exit 2 ;;
+  esac
+}
+
 case "$ACTION" in
+  menu|select)
+    [[ -t 0 ]] || { echo "交互选择需要终端；请传入 splash、muse 或 status。" >&2; exit 2; }
+    choose_model
+    exec "$0" "$ACTION"
+    ;;
   status)
     show_status
     ;;
   splash)
-    stop_job "$MUSE_LABEL" "$MUSE_PLIST" 8004
     if [[ ! -f "$SPLASH_PLIST" ]]; then
       echo "Splash LaunchAgent plist not found: ${SPLASH_PLIST}" >&2
       exit 1
     fi
+    stop_job "$MUSE_LABEL" "$MUSE_PLIST" 8004
     start_job "$SPLASH_LABEL" "$SPLASH_PLIST" 8002
     echo "Now active: Splash-M1 / Qwen4 at http://127.0.0.1:8002/v1"
     ;;
   muse)
-    stop_job "$SPLASH_LABEL" "$SPLASH_PLIST" 8002
     make_muse_plist
+    stop_job "$SPLASH_LABEL" "$SPLASH_PLIST" 8002
     start_job "$MUSE_LABEL" "$MUSE_PLIST" 8004
     echo "Now active: Muse Glimmer 1.5 at http://127.0.0.1:8004/v1"
     ;;

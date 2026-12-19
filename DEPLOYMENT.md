@@ -13,6 +13,17 @@ bash switch-local-model.sh splash
 
 菜单选项：Qwen4-35B-A3B（Splash-M1，8002）或 Muse Glimmer 1.5（DFlash-2，8004）；也可以选退出。`muse`/`splash` 参数用于不显示菜单时直接切换。
 
+### 在 Pi 和 Hoshi 中使用 Muse
+
+先用 `bash ~/development/ollama/switch-local-model.sh` 选择 Muse，等待服务启动。然后：
+
+```bash
+pi --provider muse-local --model glimmer_1_5
+bash ~/development/ollama/hoshi-muse.sh
+```
+
+Pi 的模型选择器也可选择 `muse-local/glimmer_1_5`。Hoshi 启动脚本将参数直接转交给 Hoshi；两个入口均不改变 Agent 默认模型。Muse 当前为文本模型。
+
 - Splash-M1：`http://127.0.0.1:8002/v1`，模型 ID `mlx-community/Qwen4-35B-A3B-6bit`。
 - Muse Glimmer 1.5：`http://127.0.0.1:8004/v1`，模型 ID `glimmer_1_5`。
 - 脚本用 launchd 临时停止/启动服务，不修改 Splash plist、权重或 Pi/Agent 默认配置。客户端需使用所选引擎对应的 base URL 和 model ID。

@@ -44,3 +44,12 @@ Qwen 官方模型卡描述 Qwen4-35B-A3B 为多模态混合专家（MoE）：35B
 
 AtomicChat 模型卡将该发布标记为 Apache-2.0。复用或再发布前请核对上游最新许可与归属要求。权重和 projector 仅本地保存，本仓库不镜像模型。
 
+
+
+## Muse Glimmer 1.5（2026-12-19 本机部署状态）
+
+Meta 已发布约 30B dense 多模态模型，Apache 2.0，并提供 INT4 权重、DFlash-2 草稿模型和官方 `muse-inference`。[Meta 发布说明](https://research.meta.ai/blog/muse-glimmer-1-5)
+
+本机 M1 Max 64GB 安装了 `muse-inference 0.1.0rc6` 与官方 Apple Silicon `metal-int4-text` 变体；权重约 15GB，服务配置为 128K 上限、端口 8004、单并发，DFlash-2 开启。安装完成，但尚未加载运行模型做推理，因此速度、长上下文稳定性和输出质量均为 **N/A**。
+
+重要限制：当前 Mac 变体是 text-only，不含视觉编码器。不能用这份下载验证 Glimmer 1.5 的图片或视频能力。Meta 的 1M KV 内存估算和其他芯片速度数字也不是 M1 Max 实测。官方引擎说明见 [muse-inference](https://github.com/meta-models/muse-inference)。

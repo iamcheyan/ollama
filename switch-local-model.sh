@@ -171,12 +171,12 @@ choose_model() {
   esac
 }
 
+if [[ "$ACTION" == menu || "$ACTION" == select ]]; then
+  [[ -t 0 ]] || { echo "交互选择需要终端；请传入 splash、muse 或 status。" >&2; exit 2; }
+  choose_model
+fi
+
 case "$ACTION" in
-  menu|select)
-    [[ -t 0 ]] || { echo "交互选择需要终端；请传入 splash、muse 或 status。" >&2; exit 2; }
-    choose_model
-    exec "$0" "$ACTION"
-    ;;
   status)
     show_status
     ;;

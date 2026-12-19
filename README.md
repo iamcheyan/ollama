@@ -1,36 +1,30 @@
-# RunLocal · 一台 Mac 的本地模型实验室
+# RunLocal · M1 Max 本地模型实验室
 
-在一台 M1 Max、64 GB 统一内存的 Mac 上，记录模型怎么跑起来、能处理多长的输入，以及接进 Pi 后能做什么。第一组实验围绕 Qwen4 35B 展开，从 Ollama 的 GGUF 基线走到 oMLX、Kapitsa 和 Splash-M1。
+记录同一台 MacBook Pro M1 Max（64 GB）上的本地模型、推理引擎、长上下文和 Coding Agent 实测。数据按设备和日期记录；官方基准与本机结果分开呈现。
 
-## 之前与现在
+## 当前配置
 
-| 阶段 | 路线 | 观察到的结果 |
-| --- | --- | --- |
-| 起点 | Ollama + AtomicChat IQ2_XS | 32K 配置三次短答平均 46.39 tok/s，19,892 token 检索通过。旧权重已从本机清理。 |
-| 日常基线 | oMLX + 社区 MLX 4bit | 短输出平均 66.84–69.51 tok/s，最长完成 64,991 token 的标记检索，Pi 两步 Bash 已验证。 |
-| 运行器实验 | Kapitsa + Nace MLX 4bit | 32K 启动，MTP 已加载，中文文本请求通过。 |
-| 质量优先实验 | Splash-M1 + Unsloth UD-Q4_K_XL | 当前 Pi 选用 32K，图片和收据 OCR 通过。 |
-| 6-bit 试用 | Splash-M1 1.7.7-m1 + 社区 MLX 6bit + DFlash2 | 首轮三次短答平均 53.53 tok/s；Pi/服务窗口配置为 512K；五张视觉样本返回结果，memory pressure 为 warning。 |
+- 日常服务：Splash-M1 + Qwen4-35B-A3B 6-bit + DFlash2，端口 8002。
+- 独立试用：oMLX 原生 MLX，端口 8003。
+- 新增候选：Muse Glimmer 1.5 INT4，端口 8004；Apple Silicon 变体当前为文本版。
+- [一键切换 Splash-M1 与 Muse](switch-local-model.sh)：启动一个引擎时先关闭另一个；不改 Pi/Agent 默认配置。
 
-## 怎么选
+## 站点目录
 
-Pi 的 Splash-M1 入口当前指向 **Qwen4-35B-A3B MLX 6-bit，512K 窗口上限**，用于试用。首轮同口径短答平均 53.53 tok/s，低于 4-bit 基线的 61.35 tok/s；内存压力为 warning，尚无盲评证据证明质量提升。512K 是配置值，约 400K 输入测试未完成。oMLX 32K 是历史长文本与工具调用基线。
+- [路线与结论](COMPARISON.md)
+- [本机实测数据与完整报告](BENCHMARKS.md)
+- [模型、量化和多模态说明](MODEL.md)
+- [部署、API 和切换方法](DEPLOYMENT.md)
+- [故障排查](TROUBLESHOOTING.md)
 
-## 常驻服务
+## 当前结论
 
-Q6 已由 macOS `launchd` 作为用户级服务管理：登录后自动启动，进程异常退出时自动拉起。服务绑定 `127.0.0.1:8002`，运行 Splash-M1 1.7.7-m1、Qwen4 Q6 和 DFlash2。安装脚本、重启/停止命令与日志位置见 [Splash-M1 常驻服务部署](DEPLOYMENT.md)。
+2026-12-14 的 M1 Max 同模型对照中，Splash-M1 Qwen4 Q6 热态单路为 63.0 tok/s；oMLX 原生 MLX 无推测解码为 48.4 tok/s，开启 DFlash2 为 44.2 tok/s。Muse Glimmer 1.5 已下载并配置，但尚无本机推理速度或质量测试，因此没有纳入本机速度排名。
 
-- [全路线对比、之前与现在](COMPARISON.md)
-- [基准对比、历史结果和测试方法](BENCHMARKS.md)
-- [模型与量化版本](MODEL.md)
-- [量化质量对比](QUANTIZATION.md)
-- [6-bit 升级与 A/B 测试计划](SIX_BIT_PLAN.md)
-- [Splash-M1 常驻服务与 Pi 配置](DEPLOYMENT.md)
-- [故障与恢复记录](TROUBLESHOOTING.md)
-- [视觉能力测试报告](vision-benchmark/vision-report.md)
+## 数据边界
+
+小样本只说明本机、对应权重和参数下的结果。不同量化、上下文、缓存或推测解码配置不构成严格 A/B。缺少实测的项目标 N/A。模型权重、API 凭据和本机绝对路径不进入公开仓库。
 
 ## 持续更新
 
-Markdown 和原始 JSONL 保存在公开仓库。每条记录注明机器、运行器、模型、上下文配置、实际输入和样本数。大文件和本机凭据留在本地。
-
-网站源码位于 site/。运行 uv run site/build.py 可把 Markdown 编译成静态站，输出到 site/dist/。
+公开仓库保存 Markdown 报告、脚本和网站源码；模型文件留在本机。网站刷新后会读取仓库 main 分支的最新 Markdown。

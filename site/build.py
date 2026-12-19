@@ -11,6 +11,7 @@ import markdown
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
     'README.md': ('overview', '实验总览'),
+    'site/muse-qwen.html': ('muse-qwen', 'Qwen4 × Muse 专栏'),
     'COMPARISON.md': ('comparison', '路线怎么选'),
     'BENCHMARKS.md': ('benchmarks', '指标与历史记录'),
     'MODEL.md': ('model', '模型与权重'),
@@ -22,6 +23,8 @@ PAGES = {
 
 
 def render(path):
+    if path == 'site/muse-qwen.html':
+        return (ROOT / path).read_text(encoding='utf-8')
     source = (ROOT / path).read_text(encoding='utf-8')
     if path == 'vision-benchmark/vision-report.md':
         source = source.replace('(images/', '(vision-benchmark/images/')
